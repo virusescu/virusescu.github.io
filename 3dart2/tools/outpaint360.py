@@ -36,7 +36,7 @@ MODEL = "black-forest-labs/FLUX.1-Fill-dev"
 PANO_W = 8192  # matches the painting's own resolution (about 22 px per degree)
 VIEW = 1024  # FLUX view size in pixels
 FOV = 90.0
-PAINTING_FOV = 70.0
+PAINTING_FOV = 95.0  # how much of the view the painting fills straight ahead
 PAINTING_HORIZON = 0.44  # far shore, fraction from the top of the painting
 
 # CLIP only reads 77 tokens, so it gets a short prompt with the style first; T5 gets the full one.
