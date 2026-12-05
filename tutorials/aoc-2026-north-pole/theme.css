@@ -1,0 +1,284 @@
+/* ==========================================================================
+   Advent of Code 2026: North Pole Coding Mission — Sleek Cozy Workshop (9:16)
+   Deep pine green, midnight winter blue, warm amber/gold & crisp cream text
+   ========================================================================== */
+
+:root {
+  --bg-primary: #06181c;
+  --bg-card: rgba(9, 41, 36, 0.9);
+  --bg-card-border: rgba(251, 191, 36, 0.36);
+  --text-main: #ffffff;
+  --text-muted: #fef3c7;
+
+  --theme-accent: #10b981;
+  --theme-accent-glow: rgba(16, 185, 129, 0.42);
+  --theme-badge: #fde047;
+
+  --accent-red: #dc2626;
+  --accent-red-glow: rgba(220, 38, 38, 0.4);
+  --answer-wrong: #fda4af;
+  --answer-hint: #fde047;
+}
+
+.format-mobile .deck-viewport {
+  background-color: #050f14;
+  background-image:
+    radial-gradient(circle at 18% 15%, rgba(16, 185, 129, 0.22) 0%, transparent 48%),
+    radial-gradient(circle at 82% 20%, rgba(245, 158, 11, 0.18) 0%, transparent 48%),
+    radial-gradient(circle at 50% 88%, rgba(14, 165, 233, 0.18) 0%, transparent 50%);
+}
+
+.format-mobile .deck-stage {
+  background:
+    radial-gradient(2.5px 2.5px at 10% 11%, rgba(255, 255, 255, 0.85) 50%, transparent 100%),
+    radial-gradient(3px 3px at 27% 8%, rgba(253, 224, 71, 0.9) 50%, transparent 100%),
+    radial-gradient(2px 2px at 66% 10%, rgba(255, 255, 255, 0.72) 50%, transparent 100%),
+    radial-gradient(3px 3px at 86% 19%, rgba(253, 224, 71, 0.85) 50%, transparent 100%),
+    radial-gradient(2px 2px at 15% 68%, rgba(255, 255, 255, 0.5) 50%, transparent 100%),
+    radial-gradient(2.5px 2.5px at 84% 78%, rgba(253, 224, 71, 0.65) 50%, transparent 100%),
+    radial-gradient(circle at 15% 6%, rgba(185, 28, 28, 0.28) 0%, transparent 48%),
+    radial-gradient(circle at 85% 10%, rgba(16, 185, 129, 0.28) 0%, transparent 50%),
+    radial-gradient(circle at 50% 56%, rgba(14, 165, 233, 0.18) 0%, transparent 56%),
+    radial-gradient(circle at 50% 100%, rgba(217, 119, 6, 0.22) 0%, transparent 52%),
+    linear-gradient(165deg, #062822 0%, #071b33 52%, #1b0f18 100%);
+  box-shadow:
+    0 24px 55px rgba(0, 0, 0, 0.8),
+    0 0 0 2px rgba(251, 191, 36, 0.48),
+    0 0 38px rgba(16, 185, 129, 0.18);
+}
+
+.format-mobile .stories-cover {
+  background:
+    radial-gradient(3px 3px at 16% 16%, rgba(253, 224, 71, 0.92) 50%, transparent 100%),
+    radial-gradient(2.5px 2.5px at 78% 15%, rgba(255, 255, 255, 0.85) 50%, transparent 100%),
+    radial-gradient(2.5px 2.5px at 46% 10%, rgba(255, 255, 255, 0.68) 50%, transparent 100%),
+    radial-gradient(circle at 18% 18%, rgba(185, 28, 28, 0.34) 0%, transparent 50%),
+    radial-gradient(circle at 82% 24%, rgba(16, 185, 129, 0.32) 0%, transparent 52%),
+    radial-gradient(circle at 50% 88%, rgba(245, 158, 11, 0.26) 0%, transparent 55%),
+    linear-gradient(165deg, #072d25 0%, #071c36 56%, #241016 100%);
+}
+
+.format-mobile .stories-start {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #1c1003;
+  font-weight: 800;
+  box-shadow: 0 10px 28px rgba(245, 158, 11, 0.42), 0 0 0 2px #fef08a;
+}
+
+.format-mobile .stories-seg {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.format-mobile .stories-seg-fill {
+  background: linear-gradient(90deg, #ef4444, #fde047, #10b981);
+}
+
+.format-mobile .stories-next {
+  background: linear-gradient(135deg, #fde047, #f59e0b);
+  color: #271504;
+  border: 2px solid #fffbeb;
+  box-shadow: 0 8px 22px rgba(245, 158, 11, 0.44);
+}
+
+.format-mobile .slide-title {
+  color: #ffffff;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.5), 0 0 18px rgba(253, 224, 71, 0.24);
+}
+
+.format-mobile .slide-subtitle {
+  color: #fef3c7;
+}
+
+.format-mobile .slide-badge {
+  background: linear-gradient(90deg, rgba(185, 28, 28, 0.82), rgba(180, 83, 9, 0.82));
+  color: #fffbeb;
+  border: 1.5px solid rgba(253, 224, 71, 0.65);
+  box-shadow: 0 4px 14px rgba(185, 28, 28, 0.35);
+}
+
+.format-mobile .slide-badge::before {
+  background: #fde047;
+  box-shadow: 0 0 8px #fde047;
+}
+
+/* Sleek Jewel-Tone Workshop Cards (Pine -> Midnight/Amber -> Crimson) */
+.format-mobile .hero-card,
+.format-mobile .concept-card,
+.format-mobile .mission-step-card {
+  position: relative;
+  overflow: hidden;
+  border-width: 1.5px;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.36);
+}
+
+.format-mobile .concept-card::before,
+.format-mobile .mission-step-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3.5px;
+}
+
+.format-mobile .hero-card:nth-child(3n+1),
+.format-mobile .concept-card:nth-child(3n+1),
+.format-mobile .mission-step-card:nth-child(3n+1) {
+  background: linear-gradient(150deg, #991b1b 0%, #5c1118 100%);
+  border-color: rgba(253, 224, 71, 0.55);
+}
+
+.format-mobile .hero-card:nth-child(3n+1)::before,
+.format-mobile .concept-card:nth-child(3n+1)::before,
+.format-mobile .mission-step-card:nth-child(3n+1)::before {
+  background: linear-gradient(90deg, #fb7185, #fde047);
+}
+
+.format-mobile .hero-card:nth-child(3n+2),
+.format-mobile .concept-card:nth-child(3n+2),
+.format-mobile .mission-step-card:nth-child(3n+2) {
+  background: linear-gradient(150deg, #065f46 0%, #053b2e 100%);
+  border-color: rgba(110, 231, 183, 0.55);
+}
+
+.format-mobile .hero-card:nth-child(3n+2)::before,
+.format-mobile .concept-card:nth-child(3n+2)::before,
+.format-mobile .mission-step-card:nth-child(3n+2)::before {
+  background: linear-gradient(90deg, #34d399, #fde047);
+}
+
+.format-mobile .hero-card:nth-child(3n+3),
+.format-mobile .concept-card:nth-child(3n+3),
+.format-mobile .mission-step-card:nth-child(3n+3) {
+  background: linear-gradient(150deg, #92400e 0%, #58270a 100%);
+  border-color: rgba(253, 224, 71, 0.6);
+}
+
+.format-mobile .hero-card:nth-child(3n+3)::before,
+.format-mobile .concept-card:nth-child(3n+3)::before,
+.format-mobile .mission-step-card:nth-child(3n+3)::before {
+  background: linear-gradient(90deg, #fde047, #fef3c7);
+}
+
+.format-mobile .hero-card-icon,
+.format-mobile .concept-icon {
+  background: rgba(255, 255, 255, 0.16);
+  border: 1.5px solid rgba(255, 255, 255, 0.34);
+}
+
+.format-mobile .concept-tag {
+  color: #fde047;
+}
+
+.format-mobile .hero-card-title,
+.format-mobile .concept-title,
+.format-mobile .mission-step-title {
+  color: #ffffff;
+}
+
+.format-mobile .hero-card-text,
+.format-mobile .concept-text,
+.format-mobile .mission-step-text {
+  color: #fffbeb;
+}
+
+.format-mobile .mission-step-number {
+  color: #fde047;
+}
+
+/* Compare Columns */
+.format-mobile .compare-col {
+  overflow: hidden;
+}
+
+.format-mobile .compare-col.wrong {
+  background: linear-gradient(160deg, #991b1b 0%, #551218 100%);
+  border: 1.5px solid rgba(253, 164, 175, 0.65);
+}
+
+.format-mobile .compare-col.wrong .compare-tag {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(254, 205, 211, 0.7);
+  color: #ffffff;
+}
+
+.format-mobile .compare-col.right {
+  background: linear-gradient(160deg, #065f46 0%, #05382c 100%);
+  border: 1.5px solid rgba(110, 231, 183, 0.65);
+}
+
+.format-mobile .compare-col.right .compare-tag {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: #fde047;
+  color: #fde047;
+}
+
+.format-mobile .compare-point {
+  color: #fffbeb;
+}
+
+/* Quiz, Input & Flashcards */
+.format-mobile .quiz-option {
+  background: linear-gradient(135deg, #065f46 0%, #0c4a6e 100%);
+  border: 1.5px solid rgba(253, 224, 71, 0.55);
+  color: #ffffff;
+}
+
+.format-mobile .quiz-option-key {
+  background: linear-gradient(135deg, #fde047, #f59e0b);
+  color: #271504;
+  border-color: #fffbeb;
+}
+
+.format-mobile .answer-input {
+  background: rgba(7, 27, 51, 0.85);
+  border: 2px solid #fde047;
+}
+
+.format-mobile .answer-submit {
+  background: linear-gradient(135deg, #fde047, #f59e0b);
+  color: #271504;
+}
+
+.format-mobile .reveal-front {
+  background: linear-gradient(145deg, #991b1b 0%, #63131b 100%);
+  border: 2px dashed rgba(253, 224, 71, 0.72);
+}
+
+.format-mobile .reveal-card:nth-child(2n) .reveal-front {
+  background: linear-gradient(145deg, #0c4a6e 0%, #1e3a8a 100%);
+}
+
+.format-mobile .reveal-back {
+  background: linear-gradient(145deg, #065f46 0%, #047857 100%);
+  border: 2px solid #fde047;
+}
+
+/* Code Panel & Mission */
+.format-mobile .code-panel {
+  border: 1.5px solid rgba(253, 224, 71, 0.55);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5), 0 0 20px rgba(245, 158, 11, 0.18);
+}
+
+.format-mobile .code-note {
+  background: rgba(6, 78, 59, 0.9);
+  border: 1.5px solid rgba(253, 224, 71, 0.42);
+}
+
+.format-mobile .code-note.is-current {
+  border-color: #fde047;
+  background: linear-gradient(120deg, #991b1b, #b45309);
+  color: #ffffff;
+}
+
+.format-mobile .mission-goal-bar {
+  background: linear-gradient(90deg, rgba(153, 27, 27, 0.88), rgba(180, 83, 9, 0.85), rgba(6, 95, 70, 0.88));
+  border: 1.5px solid #fde047;
+  color: #ffffff;
+}
+
+.format-mobile .mission-reward {
+  background: linear-gradient(90deg, rgba(180, 83, 9, 0.88), rgba(6, 95, 70, 0.88));
+  border: 1.5px dashed #fde047;
+  color: #fffbeb;
+}
