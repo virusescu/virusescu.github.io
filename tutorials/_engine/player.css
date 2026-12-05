@@ -502,6 +502,7 @@ html, body {
   flex-direction: column;
   gap: 20px;
   position: relative;
+  overflow: hidden;
   border: 1px solid var(--bg-card-border);
 }
 
