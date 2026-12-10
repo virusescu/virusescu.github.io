@@ -1,15 +1,15 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>virusescu · Winter Night</title>
+<title>virusescu Â· Winter Night</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <style>
   *{box-sizing:border-box}
   html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04070f;color:#dbe7ff;
     font:12.5px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
-  canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-action:none;transform:translateZ(0);-webkit-tap-highlight-color:transparent}
+  canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-action:none;-webkit-tap-highlight-color:transparent}
   html{-webkit-text-size-adjust:100%;overscroll-behavior:none}
   body{position:fixed;inset:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   #vignette{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;
@@ -121,7 +121,7 @@
 (() => {
 'use strict';
 /* ====================================================================
-   Winter Night — procedural alpine lake, aurora, cabin & snowfall.
+   Winter Night â€” procedural alpine lake, aurora, cabin & snowfall.
    100% self-contained: no external assets, fonts or network access.
    ==================================================================== */
 const TAU = Math.PI * 2;
@@ -1109,6 +1109,8 @@ let lastW = 0, lastH = 0;
 function resize() {
   W = Math.max(320, window.innerWidth); H = Math.max(240, window.innerHeight);
   dpr = Math.min(window.devicePixelRatio || 1, 2);
+  // phones/tablets: GPU tiling glitches with big canvases -> render at 1x (CSS scales it up)
+  if (window.matchMedia('(pointer:coarse)').matches || W < 600) dpr = 1;
   const budget = 2.6e6;                          // cap total bitmap pixels per canvas (mobile GPU safety)
   if (W * H * dpr * dpr > budget) dpr = Math.max(1, Math.sqrt(budget / (W * H)));
   lastW = window.innerWidth; lastH = window.innerHeight;
