@@ -1043,6 +1043,7 @@ function updateSnow(dt) {
   fl.n = [nFar, nMid, nNear];
 }
 function drawSnow(c, t) {
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
   c.clearRect(0, 0, W, H);
   const n = fl.n || [0, 0, 0], px = par.x, py = par.y;
   // ground sparkles
@@ -1109,8 +1110,6 @@ let lastW = 0, lastH = 0;
 function resize() {
   W = Math.max(320, window.innerWidth); H = Math.max(240, window.innerHeight);
   dpr = Math.min(window.devicePixelRatio || 1, 2);
-  // phones/tablets: GPU tiling glitches with big canvases -> render at 1x (CSS scales it up)
-  if (window.matchMedia('(pointer:coarse)').matches || W < 600) dpr = 1;
   const budget = 2.6e6;                          // cap total bitmap pixels per canvas (mobile GPU safety)
   if (W * H * dpr * dpr > budget) dpr = Math.max(1, Math.sqrt(budget / (W * H)));
   lastW = window.innerWidth; lastH = window.innerHeight;
