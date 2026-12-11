@@ -5,6 +5,7 @@
 <title>virusescu Â· Winter Night</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%2304070f'/><path d='M32 12v40M15 22l34 20M15 42l34-20M25 16l7 7 7-7M25 48l7-7 7 7' fill='none' stroke='%23d5e7ff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/></svg>">
 <style>
   *{box-sizing:border-box}
   html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04070f;color:#dbe7ff;
@@ -109,7 +110,7 @@
     <input id="aur" type="range" min="0" max="100" value="85" aria-label="Aurora intensity">
   </section>
   <section>
-    <div class="row"><span class="lbl">Soundscape</span><button id="sndBtn" class="tog snd" type="button" aria-pressed="false">Off</button></div>
+    <div class="row"><span class="lbl">Eerie carol</span><button id="sndBtn" class="tog snd" type="button" aria-pressed="false" title="Play Carol of the Bells">Off</button></div>
     <input id="vol" type="range" min="0" max="100" value="60" aria-label="Volume">
   </section>
   <button id="starBtn" class="wide" type="button">&#10022;&nbsp; Shooting star</button>
@@ -1134,7 +1135,7 @@ function resize() {
 }
 
 /* ---------------------------------------------------------------- audio */
-const audio = { ctx: null, on: false, master: null, wG: null, wF: null, hG: null, hF: null, rev: null, nextCrack: 0, nextChime: 0, lastUpd: 0, noise: null };
+const audio = { ctx: null, on: false, master: null, wG: null, wF: null, hG: null, hF: null, rev: null, nextCrack: 0, lastUpd: 0, noise: null, carolStep: 0, nextCarol: 0 };
 function ensureAudio() {
   if (audio.ctx) return true;
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
@@ -1169,13 +1170,16 @@ function ensureAudio() {
   lfo.connect(lg); lg.connect(audio.hF.frequency); lfo.start();
   const lfo2 = ac.createOscillator(); lfo2.frequency.value = 0.05; const lg2 = ac.createGain(); lg2.gain.value = 90;
   lfo2.connect(lg2); lg2.connect(audio.wF.frequency); lfo2.start();
-  // reverb for chimes
-  const irLen = Math.floor(sr * 3.2), ir = ac.createBuffer(2, irLen, sr);
-  for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < irLen; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / irLen, 2.6); }
+  // frozen reverb and tempo-synced echo for the carol
+  const irLen = Math.floor(sr * 4.2), ir = ac.createBuffer(2, irLen, sr);
+  for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < irLen; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / irLen, 2.8); }
   audio.rev = ac.createConvolver(); audio.rev.buffer = ir;
-  const rg = ac.createGain(); rg.gain.value = 0.9; audio.rev.connect(rg); rg.connect(audio.master);
-  audio.chimeBus = ac.createGain(); audio.chimeBus.gain.value = 1;
-  audio.chimeBus.connect(audio.master); audio.chimeBus.connect(audio.rev);
+  const rg = ac.createGain(); rg.gain.value = 0.55; audio.rev.connect(rg); rg.connect(audio.master);
+  audio.carolBus = ac.createGain(); audio.carolBus.gain.value = 1;
+  audio.carolBus.connect(audio.master); audio.carolBus.connect(audio.rev);
+  const delay = ac.createDelay(1), dg = ac.createGain(), fb = ac.createGain();
+  delay.delayTime.value = 60 / 112 * 1.5; dg.gain.value = 0.12; fb.gain.value = 0.2;
+  audio.carolBus.connect(delay); delay.connect(dg); dg.connect(audio.master); delay.connect(fb); fb.connect(delay);
   return true;
 }
 function playCrackle(ac, t0) {
@@ -1187,22 +1191,76 @@ function playCrackle(ac, t0) {
   src.connect(bp); bp.connect(lp); lp.connect(g); g.connect(audio.master);
   src.start(t0, Math.random() * 0.8, dur + 0.02);
 }
-function playChime(ac, t0) {
-  const notes = [784, 987.8, 1174.7, 1318.5, 1568, 1976, 2349.3, 2637];
-  const cnt = Math.random() < 0.4 ? 1 : 2 + ((Math.random() * 2) | 0);
-  let idx = (Math.random() * notes.length) | 0;
-  for (let n = 0; n < cnt; n++) {
-    const f = notes[idx % notes.length], t = t0 + n * (0.22 + Math.random() * 0.25);
-    const pan = ac.createStereoPanner ? ac.createStereoPanner() : null; if (pan) pan.pan.value = Math.random() * 1.2 - 0.6;
-    const out = ac.createGain(); out.gain.value = 0.5;
-    if (pan) { out.connect(pan); pan.connect(audio.chimeBus); } else out.connect(audio.chimeBus);
-    const parts = [[1, 1, 4.2], [2.76, 0.3, 2.4], [5.4, 0.12, 1.2], [1.003, 0.5, 4.8]];
-    for (const p of parts) {
-      const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = f * p[0];
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.055 * p[1], t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + p[2]);
-      o.connect(g); g.connect(out); o.start(t); o.stop(t + p[2] + 0.1);
+const Am = [45, 48, 52], Dm = [50, 53, 57], F = [41, 45, 48], E = [40, 43, 47], G = [43, 47, 50], C = [48, 52, 55];
+const carolChords = [Am, Am, F, E, Am, Dm, F, E, G, C, F, E, Am, Dm, E, Am,
+  Am, F, Dm, E, Am, G, F, E, F, G, C, E, Dm, F, E, Am];
+const carolMelody = new Array(32 * 6).fill(null);
+const motif = (a, b, c, d) => [[0, a, 2], [2, b, 1], [3, c, 1], [4, d, 2]];
+const carolBars = [
+  motif(60, 59, 60, 57), motif(60, 59, 60, 57), motif(60, 59, 60, 57), motif(60, 59, 60, 57),
+  motif(60, 59, 60, 57), motif(62, 60, 59, 57), motif(65, 64, 62, 60), motif(64, 62, 59, 56),
+  motif(62, 60, 62, 59), motif(64, 62, 64, 60), motif(65, 64, 65, 62), motif(64, 60, 59, 56),
+  motif(60, 59, 60, 57), motif(60, 59, 60, 57), motif(62, 60, 59, 56), motif(60, 59, 56, 57),
+  motif(57, 56, 57, 53), motif(57, 56, 57, 53), motif(57, 56, 57, 53), motif(56, 55, 56, 52),
+  motif(60, 59, 60, 57), motif(62, 60, 59, 55), motif(60, 59, 60, 57), motif(64, 62, 59, 56),
+  motif(65, 64, 65, 60), motif(62, 60, 59, 55), motif(60, 59, 60, 52), motif(64, 62, 59, 56),
+  motif(62, 60, 59, 53), motif(65, 64, 62, 59), motif(64, 62, 59, 56), [[0, 57, 6]]
+];
+carolBars.forEach((bar, barIndex) => bar.forEach(([offset, note, duration]) => {
+  carolMelody[barIndex * 6 + offset] = { note, duration };
+}));
+const carolHz = midi => 440 * Math.pow(2, (midi - 69) / 12);
+function carolOutput(ac, pan, bus) {
+  const out = ac.createGain();
+  if (ac.createStereoPanner) { const panner = ac.createStereoPanner(); panner.pan.value = pan; out.connect(panner); panner.connect(bus); }
+  else out.connect(bus);
+  return out;
+}
+function playCarolNote(midi, time, duration, strength) {
+  const ac = audio.ctx, out = carolOutput(ac, clamp((midi - 59) / 20, -0.4, 0.4), audio.carolBus);
+  const filter = ac.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 620; filter.Q.value = 1.1; filter.connect(out);
+  out.gain.setValueAtTime(0.0001, time); out.gain.exponentialRampToValueAtTime(strength, time + 0.045);
+  out.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+  const parts = [['triangle', 1, 0.8], ['sawtooth', 1, 0.16], ['sine', 0.5, 0.22]];
+  for (const p of parts) {
+    const osc = ac.createOscillator(), level = ac.createGain(); osc.type = p[0]; osc.frequency.value = carolHz(midi) * p[1]; level.gain.value = p[2];
+    osc.connect(level); level.connect(filter); osc.start(time); osc.stop(time + duration + 0.03);
+  }
+}
+function playCarolPad(notes, time, duration) {
+  const ac = audio.ctx, out = carolOutput(ac, 0, audio.carolBus), filter = ac.createBiquadFilter();
+  filter.type = 'lowpass'; filter.frequency.value = 520; filter.connect(out);
+  out.gain.setValueAtTime(0, time); out.gain.linearRampToValueAtTime(0.032, time + 0.8);
+  out.gain.setValueAtTime(0.032, time + duration - 0.7); out.gain.linearRampToValueAtTime(0, time + duration);
+  for (const midi of notes) for (const detune of [-7, 7]) {
+    const osc = ac.createOscillator(), level = ac.createGain(); osc.type = detune < 0 ? 'sine' : 'triangle';
+    osc.frequency.value = carolHz(midi); osc.detune.value = detune; level.gain.value = 0.22;
+    osc.connect(level); level.connect(filter); osc.start(time); osc.stop(time + duration + 0.05);
+  }
+}
+function playCarolBass(midi, time) {
+  const ac = audio.ctx, out = carolOutput(ac, 0, audio.master), osc = ac.createOscillator();
+  osc.type = 'sine'; osc.frequency.value = carolHz(midi);
+  out.gain.setValueAtTime(0.0001, time); out.gain.exponentialRampToValueAtTime(0.075, time + 0.04);
+  out.gain.exponentialRampToValueAtTime(0.0001, time + 1.3);
+  osc.connect(out); osc.start(time); osc.stop(time + 1.35);
+}
+function scheduleCarol() {
+  const ac = audio.ctx, stepDuration = 60 / 112 / 2;
+  while (audio.nextCarol < ac.currentTime + 0.3) {
+    const step = audio.carolStep, time = audio.nextCarol, withinBar = step % 6, bar = Math.floor(step / 6);
+    const chord = carolChords[bar];
+    if (withinBar === 0) playCarolPad(chord, time, stepDuration * 6 + 0.2);
+    if (withinBar === 0 && bar >= 2) playCarolBass(chord[0] - 12, time);
+    if (withinBar === 4 && bar >= 8) playCarolBass(chord[2] - 12, time);
+    const event = carolMelody[step];
+    if (event) {
+      const duration = stepDuration * event.duration * 0.96;
+      playCarolNote(event.note, time, duration, bar < 8 ? 0.075 : bar < 24 ? 0.095 : 0.08);
+      if (bar >= 16 && bar < 30) playCarolNote(event.note - 12, time, duration, 0.025);
     }
-    idx += Math.random() < 0.5 ? 1 : 2 + ((Math.random() * 2) | 0);
+    audio.nextCarol += stepDuration; audio.carolStep = step + 1;
+    if (audio.carolStep === carolMelody.length) audio.nextCarol = Infinity;
   }
 }
 function updateAudio() {
@@ -1222,7 +1280,7 @@ function updateAudio() {
     for (let i = 0; i < burst; i++) playCrackle(ac, now + 0.01 + i * (0.02 + Math.random() * 0.07));
     audio.nextCrack = now + 0.12 + Math.random() * (Math.random() < 0.2 ? 2.8 : 0.8);
   }
-  if (now >= audio.nextChime) { playChime(ac, now + 0.05); audio.nextChime = now + 10 + Math.random() * 14; }
+  scheduleCarol();
 }
 let suspendTimer = 0;
 function toggleSound() {
@@ -1234,14 +1292,14 @@ function toggleSound() {
     const now = audio.ctx.currentTime;
     audio.master.gain.cancelScheduledValues(now); audio.master.gain.setValueAtTime(audio.master.gain.value, now);
     audio.master.gain.linearRampToValueAtTime(S.vol * 0.9, now + 1.8);
-    audio.nextCrack = now + 0.5; audio.nextChime = now + 3 + Math.random() * 4; audio.lastUpd = 0;
-    btn.textContent = 'On'; btn.classList.add('on'); btn.setAttribute('aria-pressed', 'true');
+    audio.nextCrack = now + 0.5; audio.carolStep = 0; audio.nextCarol = now + 0.08; audio.lastUpd = 0;
+    btn.textContent = 'On'; btn.classList.add('on'); btn.setAttribute('aria-pressed', 'true'); btn.title = 'Mute Carol of the Bells';
   } else {
     audio.on = false; const now = audio.ctx.currentTime;
     audio.master.gain.cancelScheduledValues(now); audio.master.gain.setValueAtTime(audio.master.gain.value, now);
     audio.master.gain.linearRampToValueAtTime(0, now + 0.6);
     suspendTimer = setTimeout(() => { if (!audio.on && audio.ctx) audio.ctx.suspend(); }, 1800);
-    btn.textContent = 'Off'; btn.classList.remove('on'); btn.setAttribute('aria-pressed', 'false');
+    btn.textContent = 'Off'; btn.classList.remove('on'); btn.setAttribute('aria-pressed', 'false'); btn.title = 'Play Carol of the Bells';
   }
 }
 

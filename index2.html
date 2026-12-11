@@ -305,8 +305,8 @@
 </header>
 
 <div class="top-actions ui">
-  <button class="icon-button" id="sound" type="button" aria-pressed="false" title="Play Carol of the Bells (M)">
-    <svg width="15" height="15" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M3 7v4h3l4 3V4L6 7H3Z" fill="currentColor"/><path d="M13 6q3 3 0 6m2-8q4 5 0 10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>Carol of the Bells</span>
+  <button class="icon-button" id="sound" type="button" aria-pressed="false" title="Play Jingle Bells (M)">
+    <svg width="15" height="15" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M3 7v4h3l4 3V4L6 7H3Z" fill="currentColor"/><path d="M13 6q3 3 0 6m2-8q4 5 0 10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>Jingle Bells</span>
   </button>
   <button class="icon-button" id="pause" type="button" aria-pressed="false" title="Pause animation">
     <svg id="pause-icon" width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3 2h4v12H3zm6 0h4v12H9z"/></svg><span>Pause</span>
@@ -334,7 +334,7 @@
       <input id="wind" type="range" min="0" max="100" value="25">
     </div>
     <div class="wind-control">
-      <label class="control-label" for="volume">Carol of the Bells volume <output id="volume-out">55%</output></label>
+      <label class="control-label" for="volume">Jingle Bells volume <output id="volume-out">55%</output></label>
       <input id="volume" type="range" min="0" max="100" value="55">
     </div>
     <div class="toggle-row"><span>Candy aurora</span><button class="toggle" id="aurora-toggle" type="button" aria-label="Candy aurora" aria-pressed="true"></button></div>
@@ -364,14 +364,26 @@
   let W = innerWidth, H = innerHeight, dpr = 1, last = performance.now(), elapsed = 0, nextAutoStar = 9;
   let toastTimer, pointerX = 0, pointerY = 0, parX = 0, parY = 0;
 
-  const music = { ctx: null, input: null, master: null, analyser: null, data: null,
+  const music = { ctx: null, input: null, master: null, analyser: null, data: null, noise: null,
     on: false, starting: false, timer: null, suspendTimer: null, step: 0, nextTime: 0, volume: .55 };
-  const chords = [[45, 48, 52], [45, 48, 52], [41, 45, 48], [40, 43, 47]];
-  const melody = new Array(24).fill(null);
-  const carolMotif = [[0, 72, 2], [2, 71, 1], [3, 72, 1], [4, 69, 2]];
-  for (let bar = 0; bar < 4; bar++) {
-    carolMotif.forEach(([offset, note, duration]) => { melody[bar * 6 + offset] = { note, duration }; });
-  }
+  const chords = [
+    [48, 52, 55], [48, 52, 55], [48, 52, 55], [48, 52, 55],
+    [53, 57, 60], [48, 52, 55], [55, 59, 62, 65], [55, 59, 62, 65]
+  ];
+  const melody = new Array(64).fill(null);
+  const jingleBellsChorus = [
+    [[0, 64, 2], [2, 64, 2], [4, 64, 4]],
+    [[0, 64, 2], [2, 64, 2], [4, 64, 4]],
+    [[0, 64, 2], [2, 67, 2], [4, 72, 3], [7, 74, 1]],
+    [[0, 76, 8]],
+    [[0, 77, 2], [2, 77, 2], [4, 77, 3], [7, 77, 1]],
+    [[0, 77, 2], [2, 76, 2], [4, 76, 1], [5, 76, 1], [6, 76, 2]],
+    [[0, 74, 2], [2, 74, 2], [4, 76, 2], [6, 74, 2]],
+    [[0, 79, 8]]
+  ];
+  jingleBellsChorus.forEach((bar, barIndex) => {
+    bar.forEach(([offset, note, duration]) => { melody[barIndex * 8 + offset] = { note, duration }; });
+  });
   const hz = midi => 440 * Math.pow(2, (midi - 69) / 12);
   let lastMusicEnergy = -1;
 
@@ -388,21 +400,24 @@
     music.data = new Uint8Array(music.analyser.frequencyBinCount);
     music.input.connect(music.master);
 
-    const reverb = ac.createConvolver(), reverbGain = ac.createGain(); reverbGain.gain.value = .38;
-    const impulse = ac.createBuffer(2, Math.floor(ac.sampleRate * 4.2), ac.sampleRate);
+    const reverb = ac.createConvolver(), reverbGain = ac.createGain(); reverbGain.gain.value = .27;
+    const impulse = ac.createBuffer(2, Math.floor(ac.sampleRate * 2.8), ac.sampleRate);
     for (let channel = 0; channel < 2; channel++) {
       const samples = impulse.getChannelData(channel);
-      for (let i = 0; i < samples.length; i++) samples[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / samples.length, 2.8);
+      for (let i = 0; i < samples.length; i++) samples[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / samples.length, 3.2);
     }
     reverb.buffer = impulse;
     music.input.connect(reverb); reverb.connect(reverbGain); reverbGain.connect(music.master);
 
     const delay = ac.createDelay(1), delayGain = ac.createGain(), feedback = ac.createGain();
-    delay.delayTime.value = 60 / 138 * 1.5; delayGain.gain.value = .16; feedback.gain.value = .28;
+    delay.delayTime.value = 60 / 132 / 2; delayGain.gain.value = .15; feedback.gain.value = .2;
     music.input.connect(delay); delay.connect(delayGain); delayGain.connect(music.master);
     delay.connect(feedback); feedback.connect(delay);
 
     music.master.connect(compressor); compressor.connect(music.analyser); music.analyser.connect(ac.destination);
+    music.noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+    const noise = music.noise.getChannelData(0);
+    for (let i = 0; i < noise.length; i++) noise[i] = Math.random() * 2 - 1;
     return true;
   }
 
@@ -419,9 +434,9 @@
     out.gain.exponentialRampToValueAtTime(.0001, time + duration);
     const fundamental = ac.createOscillator(); fundamental.type = 'sine'; fundamental.frequency.value = hz(midi);
     const overtone = ac.createOscillator(), overtoneGain = ac.createGain();
-    overtone.type = 'sine'; overtone.frequency.value = hz(midi) * 2; overtoneGain.gain.value = .16;
+    overtone.type = 'sine'; overtone.frequency.value = hz(midi) * 2; overtoneGain.gain.value = .24;
     const sparkle = ac.createOscillator(), sparkleGain = ac.createGain();
-    sparkle.type = 'sine'; sparkle.frequency.value = hz(midi) * 3; sparkleGain.gain.value = .025;
+    sparkle.type = 'sine'; sparkle.frequency.value = hz(midi) * 3; sparkleGain.gain.value = .055;
     fundamental.connect(out); overtone.connect(overtoneGain); overtoneGain.connect(out);
     sparkle.connect(sparkleGain); sparkleGain.connect(out);
     fundamental.start(time); overtone.start(time); sparkle.start(time);
@@ -430,9 +445,9 @@
 
   function playPad(notes, time, duration) {
     const ac = music.ctx, out = voiceOutput(0), filter = ac.createBiquadFilter();
-    filter.type = 'lowpass'; filter.frequency.value = 950; filter.Q.value = .4; filter.connect(out);
-    out.gain.setValueAtTime(0, time); out.gain.linearRampToValueAtTime(.035, time + 1.1);
-    out.gain.setValueAtTime(.035, time + duration - 1.1); out.gain.linearRampToValueAtTime(0, time + duration);
+    filter.type = 'lowpass'; filter.frequency.value = 1250; filter.Q.value = .4; filter.connect(out);
+    out.gain.setValueAtTime(0, time); out.gain.linearRampToValueAtTime(.045, time + 1.1);
+    out.gain.setValueAtTime(.045, time + duration - 1.1); out.gain.linearRampToValueAtTime(0, time + duration);
     for (const midi of notes) {
       for (const detune of [-5, 5]) {
         const osc = ac.createOscillator(), level = ac.createGain();
@@ -449,6 +464,23 @@
     out.gain.setValueAtTime(.0001, time); out.gain.exponentialRampToValueAtTime(.11, time + .025);
     out.gain.exponentialRampToValueAtTime(.0001, time + .85);
     osc.connect(out); osc.start(time); osc.stop(time + .9);
+  }
+
+  function playKick(time) {
+    const ac = music.ctx, out = voiceOutput(0), osc = ac.createOscillator();
+    osc.frequency.setValueAtTime(115, time); osc.frequency.exponentialRampToValueAtTime(44, time + .16);
+    out.gain.setValueAtTime(.1, time); out.gain.exponentialRampToValueAtTime(.0001, time + .24);
+    osc.connect(out); osc.start(time); osc.stop(time + .25);
+  }
+
+  function playNoise(time, snare = false) {
+    const ac = music.ctx, source = ac.createBufferSource(), filter = ac.createBiquadFilter();
+    const out = voiceOutput(snare ? .08 : (Math.random() - .5) * .6);
+    source.buffer = music.noise; filter.type = snare ? 'bandpass' : 'highpass';
+    filter.frequency.value = snare ? 1750 : 6800; filter.Q.value = snare ? .7 : .4;
+    out.gain.setValueAtTime(snare ? .045 : .018, time);
+    out.gain.exponentialRampToValueAtTime(.0001, time + (snare ? .16 : .055));
+    source.connect(filter); filter.connect(out); source.start(time); source.stop(time + .18);
   }
 
   function spawnMusicNote(midi) {
@@ -468,16 +500,17 @@
 
   function scheduleMusic() {
     if (!music.on) return;
-    const ac = music.ctx, stepDuration = 60 / 138 / 2;
+    const ac = music.ctx, stepDuration = 60 / 132 / 2;
     while (music.nextTime < ac.currentTime + .3) {
-      const step = music.step, time = music.nextTime, withinBar = step % 6;
-      const chord = chords[Math.floor(step / 6) % chords.length];
-      if (withinBar === 0) playPad(chord.map(note => note + 12), time, stepDuration * 6 + .2);
-      if (withinBar === 0) playBass(chord[0] - 12, time);
-      if (withinBar === 4) playBass(chord[2] - 12, time);
+      const step = music.step, time = music.nextTime, withinBar = step % 8;
+      const chord = chords[Math.floor(step / 8) % chords.length];
+      if (withinBar === 0) playPad(chord.map(note => note + 12), time, stepDuration * 8 + .15);
+      if (withinBar === 0 || withinBar === 4) playBass(chord[withinBar === 4 ? 2 : 0], time);
+      if (withinBar === 0 || withinBar === 4) playKick(time);
+      if (withinBar === 4) playNoise(time, true); else if (withinBar % 2 === 0) playNoise(time);
       const event = melody[step];
       if (event) {
-        playBell(event.note, time, .14, Math.min(2.4, stepDuration * event.duration * 2.2));
+        playBell(event.note, time, .18, Math.min(1.8, stepDuration * event.duration * 1.45));
         scheduleMusicNote(time, event.note);
       }
       music.nextTime += stepDuration; music.step = (step + 1) % melody.length;
@@ -486,8 +519,8 @@
 
   function updateMusicButton() {
     $('sound').setAttribute('aria-pressed', String(music.on));
-    $('sound').title = music.on ? 'Mute Carol of the Bells (M)' : 'Play Carol of the Bells (M)';
-    $('sound').querySelector('span').textContent = music.on ? 'Playing' : 'Carol of the Bells';
+    $('sound').title = music.on ? 'Mute Jingle Bells (M)' : 'Play Jingle Bells (M)';
+    $('sound').querySelector('span').textContent = music.on ? 'Playing' : 'Jingle Bells';
   }
 
   async function toggleMusic() {
