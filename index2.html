@@ -119,6 +119,15 @@
   @keyframes gift{50%{transform:rotate(-3deg) translateY(-3px)}}
   @keyframes toast{0%{opacity:0;transform:translate(-50%,15px) rotate(-3deg) scale(.8)}15%,75%{opacity:1;transform:translate(-50%,0) rotate(-3deg) scale(1)}100%{opacity:0;transform:translate(-50%,-15px) rotate(2deg) scale(.9)}}
 
+  #sound[aria-pressed="true"]{color:var(--ink);background:var(--yellow);border-color:var(--ink)}
+  #sound[aria-pressed="true"] svg{animation:sound-bop .7s ease-in-out infinite alternate}
+  #aurora{filter:saturate(calc(1 + var(--music-energy,0)*.8)) brightness(calc(1 + var(--music-energy,0)*.3))}
+  .moon-halo{transform-box:fill-box;transform-origin:center;opacity:calc(.72 + var(--music-energy,0)*.28);transform:scale(calc(1 + var(--music-energy,0)*.09))}
+  .music-note{position:fixed;z-index:4;pointer-events:none;font-family:Georgia,serif;font-size:25px;font-weight:900;line-height:1;
+    -webkit-text-stroke:1px var(--ink);paint-order:stroke fill;text-shadow:2px 3px 0 var(--ink);animation:note-rise 3s ease-out forwards}
+  @keyframes note-rise{0%{opacity:0;transform:translateY(8px) rotate(-12deg) scale(.6)}15%{opacity:1}100%{opacity:0;transform:translate(35px,-145px) rotate(18deg) scale(1.25)}}
+  @keyframes sound-bop{to{transform:rotate(-8deg) scale(1.12)}}
+
   @media(max-width:800px){
     .intro{left:24px;top:25px}.eyebrow{font-size:8px;padding:7px 10px}h1{font-size:62px;margin-top:22px}.tagline{display:none}.live-pill{font-size:8px;margin-top:20px}
     .top-actions{right:18px;top:22px}.icon-button{width:40px;padding:0}.icon-button span{display:none}
@@ -128,9 +137,9 @@
     #hint,.corner-note{display:none}#moon-position{transform:translate(-200px,20px)}#cabin-position{transform:translate(-230px,10px)}
     #toast{top:28%;font-size:11px;white-space:nowrap}
   }
-  @media(max-width:380px){h1{font-size:54px}.intro{left:20px}.eyebrow{font-size:7px}.live-pill{display:none}}
+  @media(max-width:380px){h1{font-size:54px}.intro{left:20px}.eyebrow{font-size:6px;letter-spacing:.08em}.live-pill{display:none}.top-actions{gap:6px}.icon-button{width:34px;min-height:34px}}
   @media(max-height:650px) and (min-width:801px){.tagline,.live-pill{display:none}h1{font-size:70px}.panel{bottom:18px}.intro{top:28px}}
-  @media(prefers-reduced-motion:reduce){#scene *{animation:none!important}.ui,#restore{transition-duration:.01ms}#toast.show{animation-duration:2.2s}}
+  @media(prefers-reduced-motion:reduce){#scene *{animation:none!important}.ui,#restore{transition-duration:.01ms}#toast.show{animation-duration:2.2s}.music-note{display:none}}
 </style>
 </head>
 <body>
@@ -183,7 +192,7 @@
 
   <g data-depth="1">
     <g id="moon-position"><g transform="translate(1060 155)"><g class="moon-float">
-      <circle r="125" fill="url(#moon-glow)"/>
+      <circle class="moon-halo" r="125" fill="url(#moon-glow)"/>
       <circle r="66" fill="#fff3a5" stroke="#302060" stroke-width="6"/>
       <circle cx="-24" cy="-25" r="12" fill="#eddfa0" opacity=".65"/><circle cx="29" cy="19" r="15" fill="#eddfa0" opacity=".45"/>
       <path d="M-30-4q9 10 18 0M12-4q9 10 18 0" fill="none" stroke="#302060" stroke-width="5" stroke-linecap="round"/>
@@ -296,6 +305,9 @@
 </header>
 
 <div class="top-actions ui">
+  <button class="icon-button" id="sound" type="button" aria-pressed="false" title="Start generative music (M)">
+    <svg width="15" height="15" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M3 7v4h3l4 3V4L6 7H3Z" fill="currentColor"/><path d="M13 6q3 3 0 6m2-8q4 5 0 10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>Sound</span>
+  </button>
   <button class="icon-button" id="pause" type="button" aria-pressed="false" title="Pause animation">
     <svg id="pause-icon" width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3 2h4v12H3zm6 0h4v12H9z"/></svg><span>Pause</span>
   </button>
@@ -321,10 +333,14 @@
       <label class="control-label" for="wind">Wind <output id="wind-out">Breezy</output></label>
       <input id="wind" type="range" min="0" max="100" value="25">
     </div>
+    <div class="wind-control">
+      <label class="control-label" for="volume">Music volume <output id="volume-out">55%</output></label>
+      <input id="volume" type="range" min="0" max="100" value="55">
+    </div>
     <div class="toggle-row"><span>Candy aurora</span><button class="toggle" id="aurora-toggle" type="button" aria-label="Candy aurora" aria-pressed="true"></button></div>
     <div class="toggle-row"><span>Cabin party lights</span><button class="toggle" id="lights-toggle" type="button" aria-label="Cabin party lights" aria-pressed="true"></button></div>
     <button class="wish" id="wish" type="button">✦ Make a wish</button>
-    <p class="panel-footer">Click the world or press Space for a wishing star.<br>H hides the interface. P pauses the magic.</p>
+    <p class="panel-footer">Click the world or press Space for a wishing star.<br>M: music · P: pause · H: hide interface</p>
   </div>
 </aside>
 
@@ -347,6 +363,189 @@
   const wishes = ['Wish delivered to the stars!', 'A little magic, just for you!', 'The moon says: wish granted!', 'Sparkles incoming!'];
   let W = innerWidth, H = innerHeight, dpr = 1, last = performance.now(), elapsed = 0, nextAutoStar = 9;
   let toastTimer, pointerX = 0, pointerY = 0, parX = 0, parY = 0;
+
+  const music = { ctx: null, input: null, master: null, analyser: null, data: null, noise: null,
+    on: false, starting: false, timer: null, suspendTimer: null, step: 0, nextTime: 0, volume: .55 };
+  const chords = [[50, 54, 57, 61], [47, 50, 54, 57], [43, 47, 50, 54], [45, 49, 52, 55]];
+  const melody = [
+    74, null, 78, 81, null, 78, 76, null, 83, null, 81, 78, null, 74, 78, null,
+    79, null, 83, 86, null, 83, 81, 78, 81, 85, 81, 79, 76, null, 73, null,
+    74, null, 78, 81, 83, 81, 78, 76, 83, 81, 78, 81, null, 86, 83, 81,
+    79, 83, 86, 83, 81, 79, 78, null, 81, 85, 88, 85, 81, 79, 76, 73
+  ];
+  const hz = midi => 440 * Math.pow(2, (midi - 69) / 12);
+  let lastMusicEnergy = -1;
+
+  function initMusic() {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContext) return false;
+    const ac = new AudioContext();
+    music.ctx = ac;
+    music.input = ac.createGain();
+    music.master = ac.createGain(); music.master.gain.value = 0;
+    const compressor = ac.createDynamicsCompressor();
+    compressor.threshold.value = -18; compressor.knee.value = 18; compressor.ratio.value = 4;
+    music.analyser = ac.createAnalyser(); music.analyser.fftSize = 256; music.analyser.smoothingTimeConstant = .78;
+    music.data = new Uint8Array(music.analyser.frequencyBinCount);
+    music.input.connect(music.master);
+
+    const reverb = ac.createConvolver(), reverbGain = ac.createGain(); reverbGain.gain.value = .27;
+    const impulse = ac.createBuffer(2, Math.floor(ac.sampleRate * 2.8), ac.sampleRate);
+    for (let channel = 0; channel < 2; channel++) {
+      const samples = impulse.getChannelData(channel);
+      for (let i = 0; i < samples.length; i++) samples[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / samples.length, 3.2);
+    }
+    reverb.buffer = impulse;
+    music.input.connect(reverb); reverb.connect(reverbGain); reverbGain.connect(music.master);
+
+    const delay = ac.createDelay(1), delayGain = ac.createGain(), feedback = ac.createGain();
+    delay.delayTime.value = .375; delayGain.gain.value = .17; feedback.gain.value = .24;
+    music.input.connect(delay); delay.connect(delayGain); delayGain.connect(music.master);
+    delay.connect(feedback); feedback.connect(delay);
+
+    music.master.connect(compressor); compressor.connect(music.analyser); music.analyser.connect(ac.destination);
+    music.noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+    const noise = music.noise.getChannelData(0);
+    for (let i = 0; i < noise.length; i++) noise[i] = Math.random() * 2 - 1;
+    return true;
+  }
+
+  function voiceOutput(pan = 0) {
+    const ac = music.ctx, out = ac.createGain(), panner = ac.createStereoPanner();
+    panner.pan.value = pan; out.connect(panner); panner.connect(music.input);
+    return out;
+  }
+
+  function playBell(midi, time, strength = .16, duration = 1.5) {
+    const ac = music.ctx, out = voiceOutput(Math.max(-.65, Math.min(.65, (midi - 78) / 18)));
+    out.gain.setValueAtTime(.0001, time);
+    out.gain.exponentialRampToValueAtTime(strength, time + .008);
+    out.gain.exponentialRampToValueAtTime(.0001, time + duration);
+    const fundamental = ac.createOscillator(); fundamental.type = 'sine'; fundamental.frequency.value = hz(midi);
+    const overtone = ac.createOscillator(), overtoneGain = ac.createGain();
+    overtone.type = 'sine'; overtone.frequency.value = hz(midi) * 2; overtoneGain.gain.value = .24;
+    const sparkle = ac.createOscillator(), sparkleGain = ac.createGain();
+    sparkle.type = 'sine'; sparkle.frequency.value = hz(midi) * 3; sparkleGain.gain.value = .055;
+    fundamental.connect(out); overtone.connect(overtoneGain); overtoneGain.connect(out);
+    sparkle.connect(sparkleGain); sparkleGain.connect(out);
+    fundamental.start(time); overtone.start(time); sparkle.start(time);
+    fundamental.stop(time + duration); overtone.stop(time + duration); sparkle.stop(time + duration);
+  }
+
+  function playPad(notes, time, duration) {
+    const ac = music.ctx, out = voiceOutput(0), filter = ac.createBiquadFilter();
+    filter.type = 'lowpass'; filter.frequency.value = 1250; filter.Q.value = .4; filter.connect(out);
+    out.gain.setValueAtTime(0, time); out.gain.linearRampToValueAtTime(.045, time + 1.1);
+    out.gain.setValueAtTime(.045, time + duration - 1.1); out.gain.linearRampToValueAtTime(0, time + duration);
+    for (const midi of notes) {
+      for (const detune of [-5, 5]) {
+        const osc = ac.createOscillator(), level = ac.createGain();
+        osc.type = detune < 0 ? 'sine' : 'triangle'; osc.frequency.value = hz(midi); osc.detune.value = detune;
+        level.gain.value = .24; osc.connect(level); level.connect(filter);
+        osc.start(time); osc.stop(time + duration + .05);
+      }
+    }
+  }
+
+  function playBass(midi, time) {
+    const ac = music.ctx, out = voiceOutput(0), osc = ac.createOscillator();
+    osc.type = 'sine'; osc.frequency.setValueAtTime(hz(midi), time);
+    out.gain.setValueAtTime(.0001, time); out.gain.exponentialRampToValueAtTime(.11, time + .025);
+    out.gain.exponentialRampToValueAtTime(.0001, time + .85);
+    osc.connect(out); osc.start(time); osc.stop(time + .9);
+  }
+
+  function playKick(time) {
+    const ac = music.ctx, out = voiceOutput(0), osc = ac.createOscillator();
+    osc.frequency.setValueAtTime(115, time); osc.frequency.exponentialRampToValueAtTime(44, time + .16);
+    out.gain.setValueAtTime(.1, time); out.gain.exponentialRampToValueAtTime(.0001, time + .24);
+    osc.connect(out); osc.start(time); osc.stop(time + .25);
+  }
+
+  function playNoise(time, snare = false) {
+    const ac = music.ctx, source = ac.createBufferSource(), filter = ac.createBiquadFilter();
+    const out = voiceOutput(snare ? .08 : (Math.random() - .5) * .6);
+    source.buffer = music.noise; filter.type = snare ? 'bandpass' : 'highpass';
+    filter.frequency.value = snare ? 1750 : 6800; filter.Q.value = snare ? .7 : .4;
+    out.gain.setValueAtTime(snare ? .045 : .018, time);
+    out.gain.exponentialRampToValueAtTime(.0001, time + (snare ? .16 : .055));
+    source.connect(filter); filter.connect(out); source.start(time); source.stop(time + .18);
+  }
+
+  function spawnMusicNote(midi) {
+    if (!music.on || reducedMotion.matches) return;
+    const note = document.createElement('span');
+    note.className = 'music-note'; note.textContent = midi % 3 ? '♪' : '♫';
+    note.style.color = ['#ffdf60', '#72edcf', '#ff9dca', '#ffffff'][midi % 4];
+    note.style.left = `${W * (W < 800 ? .68 : .64) + (Math.random() - .5) * 60}px`;
+    note.style.top = `${H * .7 + (Math.random() - .5) * 35}px`;
+    document.body.appendChild(note); setTimeout(() => note.remove(), 3100);
+  }
+
+  function scheduleMusicNote(time, midi) {
+    const delay = Math.max(0, (time - music.ctx.currentTime) * 1000);
+    setTimeout(() => spawnMusicNote(midi), delay);
+  }
+
+  function scheduleMusic() {
+    if (!music.on) return;
+    const ac = music.ctx, stepDuration = 60 / 96 / 2;
+    while (music.nextTime < ac.currentTime + .3) {
+      const step = music.step, time = music.nextTime, withinBar = step % 8;
+      const chord = chords[Math.floor(step / 8) % chords.length];
+      if (withinBar === 0) playPad(chord.map(note => note + 12), time, stepDuration * 8 + .15);
+      if (withinBar === 0 || withinBar === 4) playBass(chord[withinBar === 4 ? 2 : 0], time);
+      if (withinBar === 0 || withinBar === 6) playKick(time);
+      if (withinBar === 4) playNoise(time, true); else if (withinBar % 2 === 0) playNoise(time);
+      if (withinBar === 2 || withinBar === 6) playBell(chord[withinBar === 2 ? 1 : 2] + 24, time, .035, .8);
+      const note = melody[step];
+      if (note) { playBell(note, time); scheduleMusicNote(time, note); }
+      music.nextTime += stepDuration; music.step = (step + 1) % melody.length;
+    }
+  }
+
+  function updateMusicButton() {
+    $('sound').setAttribute('aria-pressed', String(music.on));
+    $('sound').title = music.on ? 'Mute generative music (M)' : 'Start generative music (M)';
+    $('sound').querySelector('span').textContent = music.on ? 'Playing' : 'Sound';
+  }
+
+  async function toggleMusic() {
+    if (music.on) {
+      music.on = false; clearInterval(music.timer); updateMusicButton();
+      const ac = music.ctx, now = ac.currentTime;
+      music.master.gain.cancelScheduledValues(now); music.master.gain.setValueAtTime(music.master.gain.value, now);
+      music.master.gain.linearRampToValueAtTime(0, now + .45);
+      clearTimeout(music.suspendTimer);
+      music.suspendTimer = setTimeout(() => { if (!music.on) ac.suspend(); }, 650);
+      document.documentElement.style.setProperty('--music-energy', 0);
+      return;
+    }
+    if (music.starting) return;
+    music.starting = true;
+    try {
+      if (!music.ctx && !initMusic()) { $('sound').title = 'Web Audio is not supported'; return; }
+      clearTimeout(music.suspendTimer); await music.ctx.resume();
+      music.on = true; music.step = 0; music.nextTime = music.ctx.currentTime + .07;
+      const now = music.ctx.currentTime;
+      music.master.gain.cancelScheduledValues(now); music.master.gain.setValueAtTime(music.master.gain.value, now);
+      music.master.gain.linearRampToValueAtTime(music.volume, now + .65);
+      updateMusicButton(); scheduleMusic(); music.timer = setInterval(scheduleMusic, 90);
+    } finally { music.starting = false; }
+  }
+
+  function updateMusicVisuals() {
+    let energy = 0;
+    if (music.on && music.analyser) {
+      music.analyser.getByteFrequencyData(music.data);
+      let sum = 0; for (let i = 2; i < 50; i++) sum += music.data[i];
+      energy = Math.min(1, sum / 48 / 255 * 2.1);
+    }
+    if (Math.abs(energy - lastMusicEnergy) > .012 || (energy === 0 && lastMusicEnergy !== 0)) {
+      document.documentElement.style.setProperty('--music-energy', energy.toFixed(3));
+      lastMusicEnergy = energy;
+    }
+  }
 
   function resize() {
     W = innerWidth; H = innerHeight;
@@ -474,7 +673,7 @@
 
   function frame(now) {
     const dt = Math.min(.04, Math.max(0, (now - last) / 1000)); last = now;
-    if (!document.hidden) { update(dt); draw(); }
+    if (!document.hidden) { update(dt); updateMusicVisuals(); draw(); }
     requestAnimationFrame(frame);
   }
 
@@ -512,6 +711,12 @@
     const value = +event.target.value; state.wind = value / 100;
     $('wind-out').textContent = value < 15 ? 'Still' : value < 55 ? 'Breezy' : 'Whoosh!';
   });
+  $('volume').addEventListener('input', event => {
+    const value = +event.target.value; music.volume = value / 100;
+    $('volume-out').textContent = value + '%';
+    if (music.ctx && music.on) music.master.gain.setTargetAtTime(music.volume, music.ctx.currentTime, .06);
+  });
+  $('sound').addEventListener('click', toggleMusic);
   $('aurora-toggle').addEventListener('click', event => {
     const on = event.currentTarget.getAttribute('aria-pressed') !== 'true';
     event.currentTarget.setAttribute('aria-pressed', String(on)); $('aurora').classList.toggle('off', !on);
@@ -533,6 +738,7 @@
   addEventListener('keydown', event => {
     if (event.key === 'h' || event.key === 'H') setZen(!state.zen);
     if (event.key === 'p' || event.key === 'P') setPaused(!state.paused);
+    if (event.key === 'm' || event.key === 'M') toggleMusic();
     if ((event.code === 'Space' || event.key === ' ') && !event.target.closest('button,input')) {
       event.preventDefault(); if (!event.repeat) makeWish();
     }
