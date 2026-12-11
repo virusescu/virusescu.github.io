@@ -88,6 +88,7 @@
   .row[aria-pressed="true"] .switch::after{transform:translateX(16px);background:#06231a}
 
   .sld{margin:15px 0 4px}
+  [hidden]{display:none!important}
   input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:20px;margin:0;background:transparent;cursor:pointer;--p:60%}
   input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:3px;
     background:linear-gradient(90deg,var(--accent) var(--p),rgba(255,255,255,.13) var(--p))}
@@ -191,6 +192,10 @@
       <button type="button" data-snow="0">Calm</button>
       <button type="button" data-snow="1" class="on">Snow</button>
       <button type="button" data-snow="2">Blizzard</button>
+    </div>
+    <div class="sld" id="sizeRow" hidden>
+      <label class="lbl" for="dickSize"><span>Dickies size</span><output id="sizeOut">×1.0</output></label>
+      <input id="dickSize" type="range" min="0" max="100" value="0" aria-label="Dickies size">
     </div>
     <div class="rows">
       <button type="button" class="row" id="auroraBtn" aria-pressed="true">Aurora<span class="switch"></span></button>
@@ -1221,6 +1226,7 @@ let snowPoints = null;
 /* ── Dickie rain ───────────────────────────────────────────────────────────
    The triple-tap easter egg: the flakes give way to small cartoon models
    that tumble out of the sky. Abstract, pastel and mercifully ungraphic. */
+let dickScale = 1;
 const rain = (() => {
   const BALL_R = 0.115, SHAFT_R = 0.055, SHAFT_LEN = 0.30, WAIST = 0.06;
   const profile = [];
@@ -1309,7 +1315,7 @@ const rain = (() => {
       }
       dummy.position.copy(it.p);
       dummy.rotation.copy(it.r);
-      dummy.scale.setScalar(it.s);
+      dummy.scale.setScalar(it.s * dickScale);
       dummy.updateMatrix();
       inst.setMatrixAt(i, dummy.matrix);
     }
@@ -1331,6 +1337,8 @@ function toggleRain() {
   rain.inst.visible = rainOn;
   if (snowPoints) snowPoints.visible = !rainOn;
   snowSeg.classList.toggle('off', rainOn);
+  $('sizeRow').hidden = !rainOn;
+  if (rainOn && document.body.classList.contains('fold')) $('fold').click();
   toast(rainOn ? 'the sky is now raining something else entirely'
     : 'back to snow — thank god');
 }
@@ -1848,6 +1856,13 @@ $('glow').addEventListener('input', e => {
   $('glowOut').textContent = v + '%';
 });
 $('glow').dispatchEvent(new Event('input'));
+$('dickSize').addEventListener('input', e => {
+  const v = +e.target.value;
+  dickScale = 1 + (v / 100) * 3;          // ×1 at the low end, ×4 at the top
+  e.target.style.setProperty('--p', v + '%');
+  $('sizeOut').textContent = '×' + dickScale.toFixed(1);
+});
+$('dickSize').dispatchEvent(new Event('input'));
 $('wish').addEventListener('click', () => makeWish());
 $('fold').addEventListener('click', () => {
   const folded = document.body.classList.toggle('fold');
