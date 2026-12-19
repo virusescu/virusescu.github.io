@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#080b12">
+<meta name="color-scheme" content="dark light">
+<meta name="description" content="My Pocket Adina — Interactive 3D studio visualizer with crisp 4K PBR rendering and mobile-first touch controls.">
+<title>My Pocket Adina · 3D Studio</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23080b12'/%3E%3Cpath d='M32 12l18 10v20L32 52 14 42V22z' fill='none' stroke='%23e8c07d' stroke-width='2.8' stroke-linejoin='round'/%3E%3Cpath d='M14 22l18 10 18-10M32 32v20' fill='none' stroke='%23e8c07d' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #080b12;
+    --bg-radial: radial-gradient(circle at 50% 42%, #192235 0%, #0b0f18 55%, #05070c 100%);
+    --ink: #f3efe6;
+    --muted: rgba(235, 240, 248, 0.58);
+    --accent: #e8c07d;
+    --glass: rgba(14, 18, 28, 0.62);
+    --glass-border: rgba(255, 255, 255, 0.12);
+    --pill-active-bg: rgba(232, 192, 125, 0.18);
+    --pill-active-border: rgba(232, 192, 125, 0.55);
+    --shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+  }
+  body.theme-light {
+    --ink: #171a21;
+    --muted: rgba(23, 26, 33, 0.58);
+    --accent: #9a6720;
+    --glass: rgba(255, 255, 255, 0.72);
+    --glass-border: rgba(20, 25, 35, 0.12);
+    --pill-active-bg: rgba(154, 103, 32, 0.14);
+    --pill-active-border: rgba(154, 103, 32, 0.45);
+    --shadow: 0 18px 42px rgba(20, 26, 38, 0.14);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  #backdrop {
+    position: fixed;
+    inset: 0;
+    background: var(--bg-radial);
+    transition: opacity 0.6s ease;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  #canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+    cursor: grab;
+    z-index: 1;
+    opacity: 0;
+    transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #canvas:active { cursor: grabbing; }
+  body.ready #canvas { opacity: 1; }
+
+  /* Subtle vignette */
+  .vignette {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background: radial-gradient(circle at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.36) 100%);
+    transition: opacity 0.5s ease;
+  }
+  body.theme-light .vignette {
+    background: radial-gradient(circle at 50% 50%, transparent 62%, rgba(20, 26, 38, 0.12) 100%);
+  }
+
+  /* Header Lockup */
+  .header {
+    position: fixed;
+    top: max(16px, env(safe-area-inset-top));
+    left: max(18px, env(safe-area-inset-left));
+    right: max(18px, env(safe-area-inset-right));
+    z-index: 5;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    pointer-events: none;
+    transition: opacity 0.4s ease, transform 0.4s ease;
+  }
+  body.zen .header {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+
+  .brand {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .eyebrow .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px var(--accent);
+  }
+  .title {
+    margin: 0;
+    font-size: clamp(22px, 4.4vw, 32px);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.05;
+  }
+
+  .spec-badge {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(16px) saturate(1.3);
+    -webkit-backdrop-filter: blur(16px) saturate(1.3);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    box-shadow: var(--shadow);
+  }
+  .spec-badge strong {
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  /* Gesture Hint */
+  .hint {
+    position: fixed;
+    left: 50%;
+    bottom: calc(max(18px, env(safe-area-inset-bottom)) + 74px);
+    transform: translateX(-50%);
+    z-index: 4;
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    font-size: 11px;
+    letter-spacing: 0.02em;
+    color: var(--muted);
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.6s ease, transform 0.6s ease;
+  }
+  body.ready .hint.visible { opacity: 1; }
+  body.zen .hint { opacity: 0 !important; }
+
+  /* Bottom Control Dock */
+  .dock-wrap {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    z-index: 6;
+    display: flex;
+    justify-content: center;
+    padding: 0 12px;
+    pointer-events: none;
+    transition: opacity 0.4s ease, transform 0.4s ease;
+  }
+  body.zen .dock-wrap {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+
+  .dock {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    padding: 6px;
+    border-radius: 999px;
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(22px) saturate(1.35);
+    -webkit-backdrop-filter: blur(22px) saturate(1.35);
+    box-shadow: var(--shadow);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .dock::-webkit-scrollbar { display: none; }
+
+  .moods {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+  }
+
+  .divider {
+    width: 1px;
+    height: 20px;
+    background: var(--glass-border);
+    margin: 0 2px;
+    flex-shrink: 0;
+  }
+
+  button.pill {
+    appearance: none;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 8px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.12s ease;
+    flex-shrink: 0;
+  }
+  button.pill:active { transform: scale(0.95); }
+  button.pill:hover { color: var(--ink); }
+  button.pill.active {
+    background: var(--pill-active-bg);
+    border-color: var(--pill-active-border);
+    color: var(--ink);
+  }
+
+  button.icon-btn {
+    appearance: none;
+    border: 1px solid transparent;
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--muted);
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.12s ease;
+  }
+  body.theme-light button.icon-btn {
+    background: rgba(0, 0, 0, 0.04);
+  }
+  button.icon-btn:active { transform: scale(0.92); }
+  button.icon-btn:hover { color: var(--ink); }
+  button.icon-btn.active {
+    background: var(--pill-active-bg);
+    border-color: var(--pill-active-border);
+    color: var(--accent);
+  }
+  button.icon-btn svg {
+    width: 17px;
+    height: 17px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* Zen restore pill */
+  #zen-restore {
+    position: fixed;
+    right: max(16px, env(safe-area-inset-right));
+    bottom: max(18px, env(safe-area-inset-bottom));
+    z-index: 7;
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0.9);
+    transition: opacity 0.35s ease, transform 0.35s ease;
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    box-shadow: var(--shadow);
+  }
+  body.zen #zen-restore {
+    opacity: 1;
+    pointer-events: auto;
+    transform: scale(1);
+  }
+
+  /* Loading Overlay */
+  #loader {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: #070a10;
+    transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.7s ease;
+  }
+  body.ready #loader {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .loader-card {
+    width: min(320px, 100%);
+    text-align: center;
+  }
+  .loader-cube {
+    width: 44px;
+    height: 44px;
+    margin: 0 auto 18px;
+    color: var(--accent);
+    animation: float 2.4s ease-in-out infinite;
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+  .loader-title {
+    margin: 0 0 6px;
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: #f3efe6;
+  }
+  .loader-sub {
+    margin: 0 0 18px;
+    font-size: 12px;
+    color: rgba(235, 240, 248, 0.56);
+    font-variant-numeric: tabular-nums;
+  }
+  .progress-track {
+    width: 100%;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    overflow: hidden;
+  }
+  .progress-fill {
+    width: 0%;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #c9974c, #f3d499);
+    transition: width 0.2s ease-out;
+  }
+
+  /* Error Card */
+  #error-box {
+    display: none;
+    margin-top: 16px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: rgba(220, 65, 65, 0.14);
+    border: 1px solid rgba(255, 110, 110, 0.35);
+    color: #ffd5d5;
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+  #error-box.show { display: block; }
+
+  @media (max-width: 520px) {
+    .dock {
+      padding: 4px 5px;
+      gap: 3px;
+    }
+    .moods {
+      gap: 2px;
+    }
+    .divider {
+      margin: 0 1px;
+      height: 18px;
+    }
+    button.pill {
+      padding: 6px 8.5px;
+      font-size: 11px;
+    }
+    button.icon-btn {
+      width: 31px;
+      height: 31px;
+    }
+    button.icon-btn svg {
+      width: 15px;
+      height: 15px;
+    }
+    .spec-badge {
+      padding: 5px 9px;
+      font-size: 9px;
+    }
+    .hint {
+      font-size: 10.5px;
+      padding: 6px 12px;
+    }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.174.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+  <div id="backdrop"></div>
+  <canvas id="canvas"></canvas>
+  <div class="vignette"></div>
+
+  <header class="header">
+    <div class="brand">
+      <span class="eyebrow"><i class="dot"></i> 3D Studio</span>
+      <h1 class="title">My Pocket Adina</h1>
+    </div>
+    <div class="spec-badge" id="spec-badge"><strong>4K</strong> PBR</div>
+  </header>
+
+  <div class="hint" id="hint">Drag to rotate · Pinch to zoom · Two fingers to pan</div>
+
+  <div class="dock-wrap">
+    <nav class="dock" aria-label="Viewer controls">
+      <div class="moods" role="group" aria-label="Lighting moods">
+        <button class="pill active" data-mood="obsidian">Obsidian</button>
+        <button class="pill" data-mood="gallery">Gallery</button>
+        <button class="pill" data-mood="golden">Golden</button>
+        <button class="pill" data-mood="noir">Noir</button>
+      </div>
+      <div class="divider"></div>
+      <button class="icon-btn active" id="btn-spin" title="Toggle auto-rotate" aria-label="Toggle auto-rotate">
+        <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3.2-6.9"/><path d="M21 3v6h-6"/></svg>
+      </button>
+      <button class="icon-btn" id="btn-reset" title="Reset camera (or double-tap)" aria-label="Reset camera">
+        <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><circle cx="12" cy="12" r="2.2"/></svg>
+      </button>
+      <button class="icon-btn" id="btn-zen" title="Hide UI" aria-label="Hide UI">
+        <svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+    </nav>
+  </div>
+
+  <button class="icon-btn" id="zen-restore" title="Show UI" aria-label="Show UI">
+    <svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+  </button>
+
+  <div id="loader">
+    <div class="loader-card">
+      <svg class="loader-cube" viewBox="0 0 64 64">
+        <path d="M32 10l20 11v22L32 54 12 43V21z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M12 21l20 11 20-11M32 32v22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+      </svg>
+      <h2 class="loader-title">Preparing 3D Studio</h2>
+      <p class="loader-sub" id="loader-status">Loading high-detail mesh…</p>
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+      <div id="error-box"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+    const canvas = document.getElementById('canvas');
+    const backdrop = document.getElementById('backdrop');
+    const loaderStatus = document.getElementById('loader-status');
+    const progressFill = document.getElementById('progress-fill');
+    const errorBox = document.getElementById('error-box');
+    const hint = document.getElementById('hint');
+    const btnSpin = document.getElementById('btn-spin');
+    const btnReset = document.getElementById('btn-reset');
+    const btnZen = document.getElementById('btn-zen');
+    const btnZenRestore = document.getElementById('zen-restore');
+    const moodButtons = Array.from(document.querySelectorAll('[data-mood]'));
+
+    function showError(msg) {
+      errorBox.textContent = msg;
+      errorBox.classList.add('show');
+      loaderStatus.textContent = 'Unable to load 3D scene';
+    }
+
+    // Lighting moods
+    const MOODS = {
+      obsidian: {
+        lightTheme: false,
+        themeColor: '#080b12',
+        bgHex: 0x080b12,
+        radial: 'radial-gradient(circle at 50% 42%, #1b2438 0%, #0b0f18 55%, #05070c 100%)',
+        exposure: 1.08,
+        envIntensity: 1.05,
+        hemiSky: 0xdce6ff,
+        hemiGround: 0x1a1612,
+        hemiInt: 0.55,
+        keyColor: 0xfff3e0,
+        keyInt: 2.35,
+        rimColor: 0x8cb8ff,
+        rimInt: 1.45,
+        fillColor: 0xdbe6ff,
+        fillInt: 0.75,
+        shadowOpacity: 0.45
+      },
+      gallery: {
+        lightTheme: true,
+        themeColor: '#ece9e2',
+        bgHex: 0xe6e3dc,
+        radial: 'radial-gradient(circle at 50% 38%, #ffffff 0%, #ece9e2 58%, #d9d5cc 100%)',
+        exposure: 1.0,
+        envIntensity: 1.15,
+        hemiSky: 0xffffff,
+        hemiGround: 0xb8b2a6,
+        hemiInt: 0.85,
+        keyColor: 0xfffaf0,
+        keyInt: 2.1,
+        rimColor: 0xc8dcff,
+        rimInt: 0.9,
+        fillColor: 0xf4f6fa,
+        fillInt: 0.95,
+        shadowOpacity: 0.24
+      },
+      golden: {
+        lightTheme: false,
+        themeColor: '#120d09',
+        bgHex: 0x120d09,
+        radial: 'radial-gradient(circle at 50% 42%, #2c1f14 0%, #140e09 58%, #090604 100%)',
+        exposure: 1.12,
+        envIntensity: 0.95,
+        hemiSky: 0xffe4c4,
+        hemiGround: 0x24170e,
+        hemiInt: 0.5,
+        keyColor: 0xffd599,
+        keyInt: 2.65,
+        rimColor: 0xff9f59,
+        rimInt: 1.75,
+        fillColor: 0xaabde0,
+        fillInt: 0.55,
+        shadowOpacity: 0.48
+      },
+      noir: {
+        lightTheme: false,
+        themeColor: '#050507',
+        bgHex: 0x050507,
+        radial: 'radial-gradient(circle at 50% 40%, #181a20 0%, #090a0d 55%, #030305 100%)',
+        exposure: 1.15,
+        envIntensity: 0.6,
+        hemiSky: 0xcfd6e6,
+        hemiGround: 0x08080a,
+        hemiInt: 0.28,
+        keyColor: 0xffffff,
+        keyInt: 3.1,
+        rimColor: 0xd0e2ff,
+        rimInt: 2.1,
+        fillColor: 0x7080a0,
+        fillInt: 0.3,
+        shadowOpacity: 0.55
+      }
+    };
+
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: true,
+        powerPreference: 'high-performance',
+        alpha: true
+      });
+    } catch (err) {
+      showError('WebGL is not available on this device or browser.');
+      throw err;
+    }
+
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5));
+    renderer.setSize(window.innerWidth, window.innerHeight, false);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = MOODS.obsidian.exposure;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const scene = new THREE.Scene();
+
+    // Studio IBL environment
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    pmrem.compileEquirectangularShader();
+    const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
+    scene.environment = envRT.texture;
+    pmrem.dispose();
+
+    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.02, 100);
+    camera.position.set(0, 1.4, 3.6);
+
+    const controls = new OrbitControls(camera, canvas);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.065;
+    controls.enableRotate = true;
+    controls.enableZoom = true;
+    controls.enablePan = true;
+    controls.screenSpacePanning = true;
+    controls.rotateSpeed = 0.85;
+    controls.zoomSpeed = 1.05;
+    controls.panSpeed = 0.85;
+    controls.maxPolarAngle = Math.PI * 0.88;
+    controls.touches = {
+      ONE: THREE.TOUCH.ROTATE,
+      TWO: THREE.TOUCH.DOLLY_PAN
+    };
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 0.75;
+
+    // 3-Point Studio Lighting Rig
+    const hemiLight = new THREE.HemisphereLight(MOODS.obsidian.hemiSky, MOODS.obsidian.hemiGround, MOODS.obsidian.hemiInt);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(MOODS.obsidian.keyColor, MOODS.obsidian.keyInt);
+    keyLight.position.set(2.8, 4.4, 3.2);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.bias = -0.00025;
+    keyLight.shadow.normalBias = 0.015;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(MOODS.obsidian.rimColor, MOODS.obsidian.rimInt);
+    rimLight.position.set(-3.2, 2.8, -3.0);
+    scene.add(rimLight);
+
+    const fillLight = new THREE.DirectionalLight(MOODS.obsidian.fillColor, MOODS.obsidian.fillInt);
+    fillLight.position.set(-2.5, 1.2, 2.6);
+    scene.add(fillLight);
+
+    // Shadow catcher floor
+    const shadowMat = new THREE.ShadowMaterial({ opacity: MOODS.obsidian.shadowOpacity });
+    const shadowPlane = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), shadowMat);
+    shadowPlane.rotation.x = -Math.PI / 2;
+    shadowPlane.position.y = 0;
+    shadowPlane.receiveShadow = true;
+    scene.add(shadowPlane);
+
+    // State for hero framing & smooth camera reset
+    const heroCamPos = new THREE.Vector3(0, 1.4, 3.6);
+    const heroTarget = new THREE.Vector3(0, 0.9, 0);
+    let modelRoot = null;
+    let modelMaterials = [];
+    let currentMood = 'obsidian';
+    let targetMood = MOODS.obsidian;
+    let resettingCamera = false;
+    let autoRotateWanted = true;
+
+    function applyMood(name) {
+      const m = MOODS[name];
+      if (!m) return;
+      currentMood = name;
+      targetMood = m;
+      document.body.classList.toggle('theme-light', m.lightTheme);
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.setAttribute('content', m.themeColor);
+      document.documentElement.style.setProperty('--bg', m.themeColor);
+      backdrop.style.background = m.radial;
+
+      moodButtons.forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.mood === name);
+      });
+    }
+
+    moodButtons.forEach((btn) => {
+      btn.addEventListener('click', () => applyMood(btn.dataset.mood));
+    });
+
+    btnSpin.addEventListener('click', () => {
+      autoRotateWanted = !autoRotateWanted;
+      controls.autoRotate = autoRotateWanted;
+      btnSpin.classList.toggle('active', autoRotateWanted);
+    });
+
+    function triggerResetView() {
+      resettingCamera = true;
+    }
+
+    btnReset.addEventListener('click', triggerResetView);
+
+    btnZen.addEventListener('click', () => {
+      document.body.classList.add('zen');
+    });
+    btnZenRestore.addEventListener('click', () => {
+      document.body.classList.remove('zen');
+    });
+
+    // Pause auto-rotate on first user interaction & fade hint
+    let hintTimeout = null;
+    function dismissHint() {
+      hint.classList.remove('visible');
+      if (hintTimeout) {
+        clearTimeout(hintTimeout);
+        hintTimeout = null;
+      }
+    }
+
+    controls.addEventListener('start', () => {
+      resettingCamera = false;
+      dismissHint();
+      if (autoRotateWanted) {
+        autoRotateWanted = false;
+        controls.autoRotate = false;
+        btnSpin.classList.remove('active');
+      }
+    });
+
+    // Double-tap / double-click to reset view
+    let lastTapTime = 0;
+    canvas.addEventListener('pointerup', (e) => {
+      if (e.pointerType === 'touch') {
+        const now = performance.now();
+        if (now - lastTapTime < 280) {
+          triggerResetView();
+          lastTapTime = 0;
+        } else {
+          lastTapTime = now;
+        }
+      }
+    });
+    canvas.addEventListener('dblclick', triggerResetView);
+
+    // Load catagoci.glb with Draco
+    const dracoLoader = new DRACOLoader();
+    dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
+    dracoLoader.preload();
+
+    const gltfLoader = new GLTFLoader();
+    gltfLoader.setDRACOLoader(dracoLoader);
+
+    const maxAnisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
+
+    gltfLoader.load(
+      './adigoci.glb',
+      (gltf) => {
+        modelRoot = gltf.scene;
+
+        modelRoot.traverse((child) => {
+          if (child.isMesh) {
+            child.castShadow = true;
+            child.receiveShadow = true;
+
+            const mats = Array.isArray(child.material) ? child.material : [child.material];
+            for (const mat of mats) {
+              if (!mat) continue;
+              modelMaterials.push(mat);
+              const texKeys = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap'];
+              for (const k of texKeys) {
+                if (mat[k]) {
+                  mat[k].anisotropy = maxAnisotropy;
+                  mat[k].needsUpdate = true;
+                }
+              }
+              mat.envMapIntensity = targetMood.envIntensity;
+              mat.needsUpdate = true;
+            }
+          }
+        });
+
+        // Center horizontally and rest bottom flush on y = 0
+        const box = new THREE.Box3().setFromObject(modelRoot);
+        const size = box.getSize(new THREE.Vector3());
+        const center = box.getCenter(new THREE.Vector3());
+
+        modelRoot.position.x -= center.x;
+        modelRoot.position.z -= center.z;
+        modelRoot.position.y -= box.min.y;
+
+        scene.add(modelRoot);
+
+        // Compute framing from centered model
+        const framedBox = new THREE.Box3().setFromObject(modelRoot);
+        const sphere = framedBox.getBoundingSphere(new THREE.Sphere());
+        const r = Math.max(sphere.radius, 0.5);
+
+        // Tighten directional shadow frustum around model
+        const d = r * 1.45;
+        keyLight.shadow.camera.left = -d;
+        keyLight.shadow.camera.right = d;
+        keyLight.shadow.camera.top = d;
+        keyLight.shadow.camera.bottom = -d;
+        keyLight.shadow.camera.near = 0.5;
+        keyLight.shadow.camera.far = r * 12;
+        keyLight.shadow.camera.updateProjectionMatrix();
+
+        // Hero camera & controls limits
+        heroTarget.copy(sphere.center);
+        const fovRad = THREE.MathUtils.degToRad(camera.fov);
+        const aspect = window.innerWidth / window.innerHeight;
+        const fitFactor = aspect < 0.85 ? 2.55 : 2.15;
+        const dist = (r / Math.sin(fovRad / 2)) * (fitFactor / 2.2);
+
+        heroCamPos.set(
+          heroTarget.x + dist * 0.34,
+          heroTarget.y + dist * 0.16,
+          heroTarget.z + dist * 0.92
+        );
+
+        camera.near = Math.max(0.01, r * 0.02);
+        camera.far = r * 40;
+        camera.updateProjectionMatrix();
+
+        controls.target.copy(heroTarget);
+        camera.position.copy(heroCamPos).multiplyScalar(1.12);
+        controls.minDistance = r * 0.42;
+        controls.maxDistance = r * 5.8;
+        controls.update();
+
+        resettingCamera = true;
+        progressFill.style.width = '100%';
+
+        requestAnimationFrame(() => {
+          document.body.classList.add('ready');
+          hint.classList.add('visible');
+          hintTimeout = setTimeout(dismissHint, 4800);
+        });
+      },
+      (xhr) => {
+        if (xhr.lengthComputable && xhr.total > 0) {
+          const pct = Math.min(100, (xhr.loaded / xhr.total) * 100);
+          progressFill.style.width = pct.toFixed(1) + '%';
+          const loadedMB = (xhr.loaded / 1048576).toFixed(1);
+          const totalMB = (xhr.total / 1048576).toFixed(1);
+          loaderStatus.textContent = `Loading 4K model… ${loadedMB} / ${totalMB} MB`;
+        } else {
+          const loadedMB = (xhr.loaded / 1048576).toFixed(1);
+          loaderStatus.textContent = `Loading 4K model… ${loadedMB} MB`;
+        }
+      },
+      (err) => {
+        console.error('GLTF load error:', err);
+        showError('Failed to load adigoci.glb. Please refresh or check your connection.');
+      }
+    );
+
+    // Resize handling
+    function onResize() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5));
+      renderer.setSize(w, h, false);
+    }
+    window.addEventListener('resize', onResize);
+
+    // Smooth animation loop
+    const tmpColor = new THREE.Color();
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const lerpAmt = 1 - Math.exp(-6 * dt);
+
+      // Smoothly interpolate lighting mood
+      renderer.toneMappingExposure = THREE.MathUtils.lerp(renderer.toneMappingExposure, targetMood.exposure, lerpAmt);
+      hemiLight.color.lerp(tmpColor.setHex(targetMood.hemiSky), lerpAmt);
+      hemiLight.groundColor.lerp(tmpColor.setHex(targetMood.hemiGround), lerpAmt);
+      hemiLight.intensity = THREE.MathUtils.lerp(hemiLight.intensity, targetMood.hemiInt, lerpAmt);
+
+      keyLight.color.lerp(tmpColor.setHex(targetMood.keyColor), lerpAmt);
+      keyLight.intensity = THREE.MathUtils.lerp(keyLight.intensity, targetMood.keyInt, lerpAmt);
+
+      rimLight.color.lerp(tmpColor.setHex(targetMood.rimColor), lerpAmt);
+      rimLight.intensity = THREE.MathUtils.lerp(rimLight.intensity, targetMood.rimInt, lerpAmt);
+
+      fillLight.color.lerp(tmpColor.setHex(targetMood.fillColor), lerpAmt);
+      fillLight.intensity = THREE.MathUtils.lerp(fillLight.intensity, targetMood.fillInt, lerpAmt);
+
+      // Fade floor shadow smoothly when camera dips below horizon
+      const camAbove = THREE.MathUtils.smoothstep(camera.position.y, -0.15, 0.25);
+      shadowMat.opacity = THREE.MathUtils.lerp(shadowMat.opacity, targetMood.shadowOpacity * camAbove, lerpAmt);
+
+      for (let i = 0; i < modelMaterials.length; i++) {
+        modelMaterials[i].envMapIntensity = THREE.MathUtils.lerp(
+          modelMaterials[i].envMapIntensity,
+          targetMood.envIntensity,
+          lerpAmt
+        );
+      }
+
+      if (resettingCamera) {
+        camera.position.lerp(heroCamPos, 1 - Math.exp(-7 * dt));
+        controls.target.lerp(heroTarget, 1 - Math.exp(-7 * dt));
+        if (camera.position.distanceTo(heroCamPos) < 0.004 && controls.target.distanceTo(heroTarget) < 0.004) {
+          camera.position.copy(heroCamPos);
+          controls.target.copy(heroTarget);
+          resettingCamera = false;
+        }
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    animate();
+  </script>
+</body>
+</html>
