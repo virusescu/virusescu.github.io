@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080b12">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Catagoci 3D Studio — Roadmap, multi-model switching guide, GLB optimization workflow, and runtime loading instructions.">
+<title>Catagoci · Roadmap & Multi-Model Guide</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23080b12'/%3E%3Cpath d='M32 12l18 10v20L32 52 14 42V22z' fill='none' stroke='%23e8c07d' stroke-width='2.8' stroke-linejoin='round'/%3E%3Cpath d='M14 22l18 10 18-10M32 32v20' fill='none' stroke='%23e8c07d' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #070a10;
+    --bg-glow: radial-gradient(ellipse 80% 50% at 50% 0%, rgba(30, 44, 72, 0.55), transparent 70%);
+    --surface: rgba(16, 21, 33, 0.72);
+    --surface-2: rgba(10, 14, 22, 0.85);
+    --border: rgba(255, 255, 255, 0.1);
+    --border-accent: rgba(232, 192, 125, 0.35);
+    --ink: #f3efe6;
+    --muted: rgba(232, 238, 248, 0.64);
+    --accent: #e8c07d;
+    --mint: #7ef0c4;
+    --sky: #8cb8ff;
+    --amber: #ffba6b;
+    --code-bg: #05070c;
+    --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background: var(--bg-glow), var(--bg);
+    padding: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(64px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  }
+
+  .wrap {
+    max-width: 920px;
+    margin: 0 auto;
+  }
+
+  /* Top Nav */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .brand .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 12px var(--accent);
+  }
+
+  .back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 15px;
+    border-radius: 999px;
+    background: rgba(232, 192, 125, 0.14);
+    border: 1px solid var(--border-accent);
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    transition: transform 0.15s ease, background 0.2s ease;
+  }
+  .back-btn:hover { background: rgba(232, 192, 125, 0.22); }
+  .back-btn:active { transform: scale(0.97); }
+  .back-btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Hero */
+  .hero {
+    margin-bottom: 32px;
+  }
+  .hero h1 {
+    margin: 0 0 10px;
+    font-size: clamp(28px, 5.2vw, 44px);
+    font-weight: 650;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
+  }
+  .hero h1 span { color: var(--accent); }
+  .hero p {
+    margin: 0;
+    max-width: 66ch;
+    color: var(--muted);
+    font-size: 15.5px;
+  }
+
+  /* Section Headings */
+  h2 {
+    margin: 38px 0 14px;
+    font-size: 20px;
+    font-weight: 650;
+    letter-spacing: -0.015em;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  h2 .num {
+    display: inline-grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    background: rgba(232, 192, 125, 0.15);
+    border: 1px solid var(--border-accent);
+    color: var(--accent);
+    font-size: 12px;
+    font-family: var(--mono);
+  }
+
+  h3 {
+    margin: 20px 0 8px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  p { margin: 0 0 12px; color: var(--muted); font-size: 14.5px; }
+  ul, ol { margin: 0 0 14px; padding-left: 20px; color: var(--muted); font-size: 14.5px; }
+  li { margin-bottom: 6px; }
+  li strong { color: var(--ink); }
+
+  code {
+    font-family: var(--mono);
+    font-size: 0.88em;
+    padding: 2px 6px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.07);
+    color: #f6ddb0;
+  }
+
+  /* Cards & Grid */
+  .matrix {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 18px;
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+  }
+
+  .card-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 20px 22px;
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    margin-bottom: 18px;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .pill.easy { background: rgba(126, 240, 196, 0.14); color: var(--mint); border: 1px solid rgba(126, 240, 196, 0.3); }
+  .pill.medium { background: rgba(140, 184, 255, 0.14); color: var(--sky); border: 1px solid rgba(140, 184, 255, 0.3); }
+  .pill.advanced { background: rgba(255, 186, 107, 0.14); color: var(--amber); border: 1px solid rgba(255, 186, 107, 0.3); }
+
+  .card h3 { margin: 0 0 6px; font-size: 15.5px; }
+  .card .time {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+  .card p { margin: 0; font-size: 13.5px; line-height: 1.5; }
+
+  /* Callout */
+  .callout {
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: rgba(232, 192, 125, 0.08);
+    border: 1px solid rgba(232, 192, 125, 0.25);
+    color: #f3e6cf;
+    font-size: 13.5px;
+    margin: 14px 0;
+  }
+  .callout strong { color: var(--accent); }
+
+  /* Code blocks */
+  .code-wrap {
+    position: relative;
+    margin: 12px 0 16px;
+    border-radius: 14px;
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .code-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    background: rgba(255, 255, 255, 0.03);
+    border-bottom: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .copy-btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--ink);
+    font: inherit;
+    font-size: 11px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+  .copy-btn:hover { background: rgba(255, 255, 255, 0.12); }
+  .copy-btn.copied { border-color: var(--mint); color: var(--mint); }
+
+  pre {
+    margin: 0;
+    padding: 14px 16px;
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: #d9e2f2;
+    tab-size: 2;
+  }
+
+  .footer {
+    margin-top: 44px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .footer a { color: var(--accent); text-decoration: none; }
+  .footer a:hover { text-decoration: underline; }
+
+  @media (max-width: 540px) {
+    .card-panel { padding: 16px; }
+    pre { font-size: 11.5px; padding: 12px; }
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand"><i class="dot"></i> Catagoci · 3D Studio Docs</div>
+      <a class="back-btn" href="./">
+        <svg viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+        Open 3D Viewer
+      </a>
+    </div>
+
+    <header class="hero">
+      <h1>Adding Models &amp; <span>Runtime Switching</span></h1>
+      <p>
+        A practical blueprint for updating <code>catagoci.glb</code>, adding a gallery of multiple 3D models,
+        and letting users swap or drop new <code>.glb</code> files at runtime — without breaking mobile performance.
+      </p>
+    </header>
+
+    <h2><span class="num">0</span> How Hard Is Each Upgrade?</h2>
+    <div class="matrix">
+      <div class="card">
+        <span class="pill easy">Very Easy</span>
+        <h3>Replace <code>catagoci.glb</code></h3>
+        <div class="time">~2 minutes · No code edits</div>
+        <p>Optimize a new <code>.glb</code>, overwrite <code>catagoci/catagoci.glb</code>, commit, and push.</p>
+      </div>
+      <div class="card">
+        <span class="pill easy">Easy</span>
+        <h3>Multi-Model Switcher</h3>
+        <div class="time">~20 minutes · ~60 lines JS</div>
+        <p>Add a <code>models.json</code> manifest + switcher pills, dispose old GPU memory, and support <code>?model=</code> links.</p>
+      </div>
+      <div class="card">
+        <span class="pill medium">Easy–Medium</span>
+        <h3>Drop / Pick Local <code>.glb</code></h3>
+        <div class="time">~25 minutes · No deploy needed</div>
+        <p>Let anyone pick or drag-and-drop a <code>.glb</code> from their phone or PC via <code>URL.createObjectURL()</code>.</p>
+      </div>
+      <div class="card">
+        <span class="pill advanced">Medium</span>
+        <h3>Cloud Model Updates</h3>
+        <div class="time">~45 minutes · No Git pushes</div>
+        <p>Host <code>.glb</code> files + <code>models.json</code> on Cloudflare R2 or Supabase Storage with CORS enabled.</p>
+      </div>
+    </div>
+
+    <h2><span class="num">1</span> Update or Replace <code>catagoci.glb</code></h2>
+    <div class="card-panel">
+      <p>
+        Raw exports from Blender or photogrammetry apps are often 100–200 MB. GitHub rejects files over
+        <strong>100 MB</strong> (and GitHub Pages does not serve Git LFS binaries directly), and unoptimized meshes
+        will crash mobile Safari/Chrome. Always run the <code>gltf-transform</code> pipeline in a temp folder first:
+      </p>
+
+      <div class="code-wrap">
+        <div class="code-head">
+          <span>PowerShell · Optimize any .glb to &lt; 15 MB</span>
+          <button class="copy-btn" data-copy>Copy</button>
+        </div>
+<pre>$tmp = Join-Path $env:TEMP "glb-opt"
+New-Item -ItemType Directory -Force -Path $tmp | Out-Null
+Set-Location $tmp
+npm init -y | Out-Null
+npm install --no-audit --no-fund @gltf-transform/cli sharp draco3dgltf meshoptimizer
+
+$env:NODE_OPTIONS = "--max-old-space-size=4096"
+npx gltf-transform weld "C:\path\to\your-model.glb" s1.glb
+npx gltf-transform simplify s1.glb s2.glb --ratio 0.12 --error 0.0005
+npx gltf-transform webp s2.glb s3.glb --quality 92
+npx gltf-transform draco s3.glb "d:\Work\virusescu.github.io\catagoci\catagoci.glb" `
+  --method edgebreaker --quantize-position 14 --quantize-normal 10 --quantize-texcoord 12</pre>
+      </div>
+
+      <ol>
+        <li><strong>Check the size:</strong> Aim for <strong>3–18 MB</strong> and under <strong>450k triangles</strong>. If textures are huge, resize normal/roughness maps to 2048px while keeping baseColor at 4096px.</li>
+        <li><strong>Cache-busting (optional):</strong> GitHub Pages caches static assets for ~10 minutes. If you want instant updates on mobile, change <code>'./catagoci.glb'</code> in <code>index.html</code> to <code>'./catagoci.glb?v=2'</code>.</li>
+        <li><strong>Push:</strong> Run <code>git add catagoci/catagoci.glb &amp;&amp; git commit -m "Update model" &amp;&amp; git push</code>.</li>
+      </ol>
+    </div>
+
+    <h2><span class="num">2</span> Add Multiple Models &amp; Switch at Runtime</h2>
+    <div class="card-panel">
+      <p>
+        Right now <code>index.html</code> loads a single hardcoded URL (<code>./catagoci.glb</code>). Turning it into a
+        multi-model gallery takes three small pieces:
+      </p>
+
+      <h3>A. Create a <code>models.json</code> manifest</h3>
+      <p>Put your optimized files in <code>catagoci/models/</code> and list them in <code>catagoci/models.json</code>:</p>
+      <div class="code-wrap">
+        <div class="code-head">
+          <span>catagoci/models.json</span>
+          <button class="copy-btn" data-copy>Copy</button>
+        </div>
+<pre>[
+  { "id": "catagoci", "name": "Catagoci", "file": "./catagoci.glb",        "mood": "obsidian" },
+  { "id": "bust",     "name": "Sculpture", "file": "./models/bust.glb",    "mood": "noir" },
+  { "id": "ceramic",  "name": "Vase",      "file": "./models/ceramic.glb", "mood": "gallery" }
+]</pre>
+      </div>
+
+      <h3>B. Properly dispose the previous model before loading the next</h3>
+      <div class="callout">
+        <strong>Critical for Mobile:</strong> A single 4K PBR model uses ~180–220 MB of GPU VRAM. If you remove a model
+        from the Three.js scene without disposing its geometries, materials, and textures, switching models 2–3 times
+        will crash iOS Safari.
+      </div>
+      <div class="code-wrap">
+        <div class="code-head">
+          <span>JavaScript · Clean GPU disposal + runtime swap</span>
+          <button class="copy-btn" data-copy>Copy</button>
+        </div>
+<pre>function disposeModel(root) {
+  if (!root) return;
+  scene.remove(root);
+  root.traverse((obj) => {
+    if (!obj.isMesh) return;
+    obj.geometry?.dispose();
+    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+    for (const mat of mats) {
+      if (!mat) continue;
+      for (const val of Object.values(mat)) {
+        if (val && val.isTexture) val.dispose();
+      }
+      mat.dispose();
+    }
+  });
+}
+
+async function loadModelByEntry(entry) {
+  showLoader(`Loading ${entry.name}…`);
+  disposeModel(modelRoot);
+  modelMaterials = [];
+  if (entry.mood) applyMood(entry.mood);
+
+  const gltf = await gltfLoader.loadAsync(entry.file, onProgress);
+  setupLoadedModel(gltf.scene); // centers, sets anisotropy, refits camera &amp; shadow frustum
+  history.replaceState(null, '', `?model=${encodeURIComponent(entry.id)}`);
+}</pre>
+      </div>
+
+      <h3>C. Deep-link any model via URL</h3>
+      <p>
+        On startup, read <code>new URLSearchParams(location.search).get('model')</code> so you can share direct links
+        like <code>https://virusescu.github.io/catagoci/?model=bust</code>.
+      </p>
+    </div>
+
+    <h2><span class="num">3</span> Load Any Local <code>.glb</code> at Runtime (Zero Deploy)</h2>
+    <div class="card-panel">
+      <p>
+        If you want to preview new <code>.glb</code> exports on your phone or desktop immediately without pushing to Git,
+        add a hidden file input (and optional drag-and-drop listener) that loads local files directly in-browser:
+      </p>
+      <div class="code-wrap">
+        <div class="code-head">
+          <span>HTML + JS · Instant local GLB preview</span>
+          <button class="copy-btn" data-copy>Copy</button>
+        </div>
+<pre>&lt;input id="glb-picker" type="file" accept=".glb,.gltf" hidden&gt;
+
+&lt;script&gt;
+  picker.addEventListener('change', async (e) =&gt; {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const blobUrl = URL.createObjectURL(file);
+    try {
+      await loadModelByEntry({ id: 'local', name: file.name, file: blobUrl });
+    } finally {
+      URL.revokeObjectURL(blobUrl);
+    }
+  });
+&lt;/script&gt;</pre>
+      </div>
+      <p>
+        Because <code>DRACOLoader</code> is already preloaded in <code>index.html</code>, both uncompressed and
+        Draco-compressed <code>.glb</code> files will open instantaneously.
+      </p>
+    </div>
+
+    <h2><span class="num">4</span> Updating Models Without Touching Git</h2>
+    <div class="card-panel">
+      <p>
+        GitHub repositories work great for 1–10 optimized models (~10 MB each), but if you plan to host dozens of
+        models or update them from another app/CMS:
+      </p>
+      <ul>
+        <li><strong>Option A — Cloudflare R2 (Recommended):</strong> Free 10 GB storage, zero egress fees, fast global CDN. Enable a simple CORS rule allowing <code>https://virusescu.github.io</code> and point <code>models.json</code> to your R2 bucket URLs.</li>
+        <li><strong>Option B — GitHub Releases:</strong> Attach <code>.glb</code> files to a release tag in this repo (up to 2 GB per file) so your Git history stays tiny.</li>
+        <li><strong>Option C — URL Parameter Loader:</strong> Allow <code>?src=https://...</code> (restricted to your own trusted domain) so one viewer can inspect any hosted <code>.glb</code>.</li>
+      </ul>
+    </div>
+
+    <h2><span class="num">5</span> Mobile Quality &amp; Future Upgrade Ideas</h2>
+    <div class="card-panel">
+      <ul>
+        <li><strong>KTX2 / Basis Universal Textures:</strong> Converting PNG/WebP textures to <code>KTX2</code> (<code>ETC1S</code> / <code>UASTC</code>) via <code>KTX2Loader</code> cuts mobile GPU VRAM usage by ~75% and eliminates texture decode stutter.</li>
+        <li><strong>AR Mode (iOS Quick Look + Android Scene Viewer):</strong> Add Google's <code>&lt;model-viewer&gt;</code> or a USDZ export button to place the model on a real table via phone camera.</li>
+        <li><strong>Annotation Hotspots:</strong> Store 3D <code>[x, y, z]</code> points per model in <code>models.json</code> that smoothly orbit the camera to close-up details when tapped.</li>
+        <li><strong>Turntable Video / Snapshot Export:</strong> Use <code>canvas.toBlob()</code> (with <code>preserveDrawingBuffer: true</code>) for instant high-res studio PNG screenshots.</li>
+      </ul>
+    </div>
+
+    <footer class="footer">
+      <span>Catagoci 3D Studio · <a href="./">Back to Viewer</a></span>
+      <span>Three.js r174 · Draco 1.5.7 · WebP 4K PBR</span>
+    </footer>
+  </div>
+
+  <script>
+    document.querySelectorAll('[data-copy]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const pre = btn.closest('.code-wrap')?.querySelector('pre');
+        if (!pre) return;
+        try {
+          await navigator.clipboard.writeText(pre.textContent);
+          const orig = btn.textContent;
+          btn.textContent = 'Copied!';
+          btn.classList.add('copied');
+          setTimeout(() => {
+            btn.textContent = orig;
+            btn.classList.remove('copied');
+          }, 1600);
+        } catch {
+          btn.textContent = 'Select & copy';
+        }
+      });
+    });
+  </script>
+</body>
+</html>
