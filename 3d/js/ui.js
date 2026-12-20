@@ -306,7 +306,7 @@ function createLightCard(entry) {
           <span>Flicker</span>
         </label>
       ` : ''}
-      ${isOmni || isSpot ? `
+      ${!isDir ? `
         <label class="flex items-center gap-1.5 cursor-pointer">
           <input type="checkbox" class="l-bulb accent-amber-500 w-3.5 h-3.5" ${d.showBulb ? 'checked' : ''} />
           <span>Show Bulb</span>

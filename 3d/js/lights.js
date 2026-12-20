@@ -78,7 +78,7 @@ export function syncLightTransform(entry) {
   }
 
   if (entry.bulbMesh) {
-    entry.bulbMesh.visible = d.type === 'ember' ? true : !!d.showBulb;
+    entry.bulbMesh.visible = !!d.showBulb;
     entry.bulbMesh.position.copy(light.position);
     entry.bulbMesh.scale.setScalar(d.bulbSize);
     entry.bulbMesh.material.color.set(d.color);
@@ -87,7 +87,7 @@ export function syncLightTransform(entry) {
     }
   }
   if (entry.haloMesh) {
-    entry.haloMesh.visible = true;
+    entry.haloMesh.visible = !!d.showBulb;
     entry.haloMesh.position.copy(light.position);
     entry.haloMesh.scale.setScalar(d.bulbSize);
     entry.haloMesh.material.color.set(d.color);

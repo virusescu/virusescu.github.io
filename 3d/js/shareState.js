@@ -105,6 +105,7 @@ export function captureSceneState() {
       base.ds = r2(d.distance);
       base.bs = r3(d.bulbSize);
       base.fl = d.flicker ? 1 : 0;
+      base.sb = d.showBulb ? 1 : 0;
     } else {
       base.a = Math.round(d.angle);
       base.e = Math.round(d.elev);
@@ -279,7 +280,7 @@ export function applySharedSceneSettings(shared, { showToast, renderPresetsUI, r
         angle: l.a,
         elev: l.e,
         dist: l.d,
-        showBulb: l.sb !== 0,
+        showBulb: l.sb !== undefined ? l.sb !== 0 : undefined,
         cone: l.co,
         aimY: l.ay
       });
