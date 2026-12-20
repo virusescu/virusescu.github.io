@@ -1,0 +1,162 @@
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: #0b0d14;
+  color: #f3f4f6;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#canvas-container {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+#canvas-container canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.glass {
+  background: rgba(13, 16, 24, 0.78);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+}
+
+/* Thumb-only slider dragging with generous ~44px touch hot-zone so scrolling never bumps sliders */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  outline: none;
+  pointer-events: none;
+  touch-action: pan-y;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #f59e0b 0 7px, #ffffff 7px 9px, rgba(245, 158, 11, 0.24) 9px 14px, transparent 14.5px);
+  border: none;
+  box-shadow: none;
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+  transition: transform 0.12s ease;
+}
+input[type="range"]::-webkit-slider-thumb:active {
+  cursor: grabbing;
+  transform: scale(1.12);
+}
+input[type="range"]::-moz-range-thumb {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #f59e0b 0 7px, #ffffff 7px 9px, rgba(245, 158, 11, 0.24) 9px 14px, transparent 14.5px);
+  border: none;
+  box-shadow: none;
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+input[type="range"].hsl-hue-track {
+  background: linear-gradient(to right, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%);
+}
+
+/* Ghost Mode while dragging ANY range slider: hides overlay & parent cards so stage is unobstructed */
+body.scrubbing #studio-overlay {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+body.scrubbing #studio-overlay .fx-card,
+body.scrubbing #studio-overlay .light-card,
+body.scrubbing #studio-overlay .l-hsl-panel {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+body.scrubbing #studio-overlay .ghost-fade,
+body.scrubbing #studio-overlay .slider-row:not(.active-slider-row),
+body.scrubbing #studio-overlay .preset-grid-wrap,
+body.scrubbing #studio-overlay .stage-grid-wrap,
+body.scrubbing #studio-header,
+body.scrubbing #studio-tabs,
+body.scrubbing #top-bar,
+body.scrubbing #bottom-dock {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: opacity 0.1s ease;
+}
+body.scrubbing #studio-overlay .slider-row.active-slider-row {
+  opacity: 1 !important;
+  background: rgba(10, 12, 18, 0.72);
+  border-radius: 14px;
+  padding: 8px 12px;
+}
+
+/* Clean View Mode */
+body.clean-view #top-bar,
+body.clean-view #studio-overlay,
+body.clean-view #bottom-dock,
+body.clean-view #settings-popover {
+  display: none !important;
+}
+body.clean-view #btn-restore-ui {
+  display: flex !important;
+}
+
+/* Headless Thumbnail Capture Mode */
+body.thumb-mode #top-bar,
+body.thumb-mode #studio-overlay,
+body.thumb-mode #bottom-dock,
+body.thumb-mode #btn-restore-ui,
+body.thumb-mode #settings-popover,
+body.thumb-mode #toast {
+  display: none !important;
+}
+
+/* Top-Right Settings Cog Popover */
+#settings-popover {
+  transform-origin: top right;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+/* Enable mobile long-press save on rendered preview image */
+#render-preview-img {
+  -webkit-touch-callout: default !important;
+  user-select: auto !important;
+  -webkit-user-select: auto !important;
+  pointer-events: auto !important;
+}
+
+.studio-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+.studio-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.studio-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+}

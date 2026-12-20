@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Studio Gallery</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #0b0d14;
+      color: #f3f4f6;
+    }
+    .glass {
+      background: rgba(13, 16, 24, 0.78);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+    }
+  </style>
+</head>
+<body class="bg-[#0b0d14] text-gray-100 min-h-screen flex flex-col">
+  <!-- Ambient radial glow -->
+  <div class="pointer-events-none fixed inset-0 overflow-hidden -z-10">
+    <div class="absolute -top-40 left-1/2 -translate-x-1/2 w-[640px] h-[360px] rounded-full bg-amber-500/10 blur-[120px]"></div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-20 glass border-x-0 border-t-0 px-4 sm:px-8 py-4">
+    <div class="max-w-5xl mx-auto flex items-center justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-1.5 text-[10px] font-semibold tracking-widest uppercase text-amber-400/90">
+          <span class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span>
+          <span>3D STUDIO</span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-bold text-white leading-tight mt-0.5">Model Gallery</h1>
+      </div>
+
+      <a href="./" class="glass hover:bg-white/15 active:scale-95 transition rounded-full px-4 py-2 text-xs font-semibold text-amber-200 border border-amber-400/35 flex items-center gap-2 shrink-0">
+        <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z" />
+        </svg>
+        <span>Open Empty Studio</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- Main Grid -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-8 py-8">
+    <div id="gallery-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+    <div id="gallery-empty" class="hidden text-center py-20 text-sm text-gray-400">
+      No 3D models found in <code class="text-amber-300">models.json</code>.
+    </div>
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="pointer-events-none fixed bottom-6 left-1/2 -translate-x-1/2 z-50 opacity-0 transition-all duration-200 glass rounded-full px-4 py-1.5 text-xs font-medium text-amber-200 shadow-lg whitespace-nowrap"></div>
+
+  <script type="module" src="js/gallery.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+[
+  {
+    "id": "adina",
+    "name": "Adina",
+    "file": "models/adina.glb",
+    "thumbnail": "thumbnails/adina.jpg",
+    "sizeMB": 56.51
+  },
+  {
+    "id": "catalin",
+    "name": "Catalin",
+    "file": "models/catalin.glb",
+    "thumbnail": "thumbnails/catalin.jpg",
+    "sizeMB": 50.9
+  }
+]

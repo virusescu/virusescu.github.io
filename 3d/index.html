@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>3D Studio GLB Viewer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/studio.css" />
+
+  <!-- Three.js 0.170.0 Import Map -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- 3D Viewport -->
+  <div id="canvas-container"></div>
+
+  <!-- Drag & Drop Overlay (GLB / GLTF / HDR / EXR) -->
+  <div id="drop-zone" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-6 pointer-events-none">
+    <div class="border-2 border-dashed border-amber-400/80 rounded-3xl px-10 py-12 text-center bg-amber-500/10 max-w-md w-full">
+      <div class="text-4xl mb-3">📦</div>
+      <div class="text-lg font-semibold text-white">Drop .GLB / .GLTF or .HDR / .EXR</div>
+      <div class="text-xs text-amber-200/80 mt-1">Loaded 100% locally in your browser with Draco &amp; PMREM support</div>
+    </div>
+  </div>
+
+  <!-- Surface Picking Banner -->
+  <div id="pick-banner" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-40 glass rounded-full px-4 py-2 flex items-center gap-3 shadow-xl border border-orange-400/50">
+    <span class="text-xs font-medium text-orange-200">🎯 Tap anywhere on your 3D model to place ember</span>
+    <button id="btn-cancel-pick" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white">Cancel</button>
+  </div>
+
+  <!-- Top Header Bar -->
+  <header id="top-bar" class="fixed top-0 left-0 right-0 z-30 p-3 sm:p-4 flex items-start justify-between gap-2 pointer-events-none transition-opacity duration-200">
+    <div class="min-w-0 max-w-[66%] sm:max-w-[55%] pointer-events-auto">
+      <a href="gallery.html" class="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-widest uppercase text-amber-400/90 hover:text-amber-300 transition" title="Open 3D Gallery">
+        <span class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span>
+        <span>3D STUDIO</span>
+        <span class="opacity-60">• GALLERY</span>
+      </a>
+      <h1 id="model-title" class="text-lg sm:text-2xl font-bold text-white truncate leading-tight">Obsidian Relic</h1>
+      <p id="model-stats" class="text-[11px] text-gray-400 truncate">Procedural Sculpture • Select a model from Gallery</p>
+    </div>
+
+    <div class="relative flex items-center gap-2 pointer-events-auto shrink-0">
+      <input id="file-input" type="file" accept=".glb,.gltf" class="hidden" />
+      <input id="hdri-input" type="file" accept=".hdr,.exr" class="hidden" />
+
+      <!-- Settings Cog Button -->
+      <button id="btn-settings-cog" title="Studio Actions &amp; Tools" aria-label="Studio Actions &amp; Tools" class="w-10 h-10 rounded-full glass hover:bg-white/15 active:scale-95 transition flex items-center justify-center text-gray-200 hover:text-amber-300 shadow-lg">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+      </button>
+
+      <!-- Settings Popover Menu -->
+      <div id="settings-popover" class="hidden absolute right-0 top-12 w-60 glass rounded-2xl p-1.5 shadow-2xl border border-white/15 space-y-0.5 z-50">
+        <a href="gallery.html" class="w-full px-3 py-2.5 rounded-xl text-xs font-medium text-gray-200 hover:bg-white/10 hover:text-white flex items-center gap-2.5 transition">
+          <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+          </svg>
+          <span>Browse Gallery</span>
+        </a>
+
+        <button id="btn-copy-link" class="w-full px-3 py-2.5 rounded-xl text-xs font-medium text-gray-200 hover:bg-white/10 hover:text-white flex items-center gap-2.5 transition text-left">
+          <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+          </svg>
+          <span>Copy Share Link</span>
+        </button>
+
+        <button id="btn-hi-res" class="w-full px-3 py-2.5 rounded-xl text-xs font-medium text-gray-200 hover:bg-white/10 hover:text-white flex items-center gap-2.5 transition text-left">
+          <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h2l1.5-2h7L17 7h2a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+            <circle cx="12" cy="13" r="3.5"/>
+          </svg>
+          <span>High-Res Clean Render</span>
+        </button>
+
+        <button id="btn-loop-anim" class="w-full px-3 py-2.5 rounded-xl text-xs font-medium text-gray-200 hover:bg-white/10 hover:text-white flex items-center justify-between gap-2 transition text-left">
+          <span class="flex items-center gap-2.5">
+            <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 1l4 4-4 4M3 11V9a4 4 0 014-4h14M7 23l-4-4 4-4m14-2v2a4 4 0 01-4 4H3"/>
+            </svg>
+            <span>Loop Animations</span>
+          </span>
+          <span id="loop-anim-pill" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/25 text-amber-300 border border-amber-400/40">ON</span>
+        </button>
+
+        <div class="my-1 border-t border-white/10"></div>
+
+        <button id="btn-load-glb" class="w-full px-3 py-2.5 rounded-xl text-xs font-medium text-gray-300 hover:bg-white/10 hover:text-white flex items-center gap-2.5 transition text-left">
+          <svg class="w-4 h-4 text-gray-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5-5m0 0l5 5m-5-5v12" />
+          </svg>
+          <span>Load Local GLB...</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Loading Spinner Overlay -->
+  <div id="loading-overlay" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center">
+    <div class="glass rounded-2xl px-6 py-4 flex items-center gap-3">
+      <div class="w-5 h-5 border-2 border-amber-400 border-t-transparent rounded-full animate-spin"></div>
+      <span id="loading-text" class="text-xs font-medium text-white">Loading 3D Model...</span>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="pointer-events-none fixed top-20 left-1/2 -translate-x-1/2 z-50 opacity-0 transition-all duration-200 glass rounded-full px-4 py-1.5 text-xs font-medium text-amber-200 shadow-lg whitespace-nowrap"></div>
+
+  <!-- Floating Lighting & FX Studio Overlay -->
+  <aside id="studio-overlay" class="hidden fixed left-1/2 -translate-x-1/2 bottom-20 z-40 w-[94vw] max-w-md max-h-[72vh] glass rounded-3xl shadow-2xl flex flex-col overflow-hidden transition-all duration-150">
+    <!-- Overlay Header -->
+    <div id="studio-header" class="flex items-center justify-between px-4 py-3 border-b border-white/10 shrink-0">
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+        <span class="text-xs font-bold tracking-wider uppercase text-white">Lighting &amp; FX Studio</span>
+      </div>
+      <button id="btn-close-studio" class="w-7 h-7 rounded-full flex items-center justify-center text-gray-400 hover:text-white hover:bg-white/10 transition" title="Close Studio">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- 4 Tabs: Presets | Lights | Stage | Post-FX -->
+    <div id="studio-tabs" class="grid grid-cols-4 gap-1 p-2 border-b border-white/10 shrink-0 bg-black/20">
+      <button data-tab="presets" class="studio-tab-btn py-1.5 rounded-xl text-[11px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-400/40 transition">Presets</button>
+      <button data-tab="lights" class="studio-tab-btn py-1.5 rounded-xl text-[11px] font-semibold text-gray-400 hover:text-white transition">Lights <span id="lights-count-badge" class="text-[10px] opacity-75"></span></button>
+      <button data-tab="stage" class="studio-tab-btn py-1.5 rounded-xl text-[11px] font-semibold text-gray-400 hover:text-white transition">Stage</button>
+      <button data-tab="postfx" class="studio-tab-btn py-1.5 rounded-xl text-[11px] font-semibold text-gray-400 hover:text-white transition">Post-FX</button>
+    </div>
+
+    <!-- Scrollable Content -->
+    <div class="studio-scroll overflow-y-auto p-3.5 space-y-3.5 flex-1">
+      <!-- TAB 1: PRESETS -->
+      <section id="tab-presets" class="space-y-3.5">
+        <div class="fx-card rounded-2xl bg-white/5 border border-white/10 p-3 space-y-3">
+          <div class="slider-row space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-gray-200 font-medium">Rotate Preset Rig</span>
+              <div class="flex items-center gap-3">
+                <label class="flex items-center gap-1.5 text-[11px] text-amber-300 cursor-pointer">
+                  <input id="chk-gyro" type="checkbox" class="accent-amber-500 w-3.5 h-3.5 rounded" />
+                  <span>Gyro</span>
+                </label>
+                <span id="val-rig-rot" class="font-mono text-amber-400 font-semibold w-9 text-right">0°</span>
+              </div>
+            </div>
+            <input id="slider-rig-rot" type="range" min="0" max="360" step="1" value="0" />
+          </div>
+
+          <div class="ghost-fade flex items-center justify-between pt-1 border-t border-white/10 text-[11px]">
+            <span class="text-gray-400 font-semibold uppercase tracking-wider text-[10px]">Rotation Speeds</span>
+            <label class="flex items-center gap-1.5 text-gray-300 cursor-pointer">
+              <input id="chk-indiv-speeds" type="checkbox" class="accent-amber-500 w-3.5 h-3.5 rounded" />
+              <span>Individual</span>
+            </label>
+          </div>
+
+          <div id="speed-unified-wrap" class="slider-row space-y-1">
+            <div class="flex justify-between text-xs">
+              <span class="text-gray-200">Rotation Speed</span>
+              <span id="val-speed-all" class="font-mono text-amber-400">0.70×</span>
+            </div>
+            <input id="slider-speed-all" type="range" min="0.10" max="3.00" step="0.05" value="0.70" />
+          </div>
+
+          <div id="speed-indiv-wrap" class="hidden space-y-2.5">
+            <div class="slider-row space-y-1">
+              <div class="flex justify-between text-[11px]">
+                <span class="text-gray-300">Camera Speed</span>
+                <span id="val-speed-cam" class="font-mono text-amber-400">0.70×</span>
+              </div>
+              <input id="slider-speed-cam" type="range" min="0.10" max="3.00" step="0.05" value="0.70" />
+            </div>
+            <div class="slider-row space-y-1">
+              <div class="flex justify-between text-[11px]">
+                <span class="text-gray-300">Object Speed</span>
+                <span id="val-speed-obj" class="font-mono text-amber-400">0.70×</span>
+              </div>
+              <input id="slider-speed-obj" type="range" min="0.10" max="3.00" step="0.05" value="0.70" />
+            </div>
+            <div class="slider-row space-y-1">
+              <div class="flex justify-between text-[11px]">
+                <span class="text-gray-300">Light Rig Speed</span>
+                <span id="val-speed-rig" class="font-mono text-amber-400">0.70×</span>
+              </div>
+              <input id="slider-speed-rig" type="range" min="0.10" max="3.00" step="0.05" value="0.70" />
+            </div>
+          </div>
+        </div>
+
+        <div class="ghost-fade flex items-center gap-2">
+          <input id="input-preset-name" type="text" maxlength="28" placeholder="Save current setup as..." class="flex-1 min-w-0 bg-black/40 border border-white/15 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400" />
+          <button id="btn-save-preset" class="px-3.5 py-2 rounded-xl bg-amber-500/25 hover:bg-amber-500/40 border border-amber-400/40 text-amber-200 text-xs font-semibold shrink-0 active:scale-95 transition">Save</button>
+        </div>
+
+        <div class="preset-grid-wrap">
+          <div id="preset-grid" class="grid grid-cols-2 gap-2"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: LIGHTS -->
+      <section id="tab-lights" class="hidden space-y-3">
+        <div class="ghost-fade flex items-center justify-between gap-2">
+          <span class="text-[11px] text-gray-400">All active scene lights</span>
+          <div class="flex items-center gap-1.5">
+            <button id="btn-add-ember" class="px-2.5 py-1.5 rounded-xl bg-orange-500/20 hover:bg-orange-500/35 border border-orange-400/40 text-orange-200 text-[11px] font-semibold active:scale-95 transition">+ Ember</button>
+            <button id="btn-add-light" class="px-3 py-1.5 rounded-xl bg-amber-500/25 hover:bg-amber-500/40 border border-amber-400/40 text-amber-200 text-[11px] font-semibold active:scale-95 transition">+ Add Light</button>
+          </div>
+        </div>
+        <div id="lights-list" class="space-y-2.5"></div>
+      </section>
+
+      <!-- TAB 3: STAGE & HDRI -->
+      <section id="tab-stage" class="hidden space-y-3.5">
+        <div class="fx-card rounded-2xl bg-white/5 border border-white/10 p-3 space-y-3">
+          <div class="ghost-fade flex items-center justify-between">
+            <span class="text-xs font-semibold text-white">Procedural Stage</span>
+            <span id="stage-active-label" class="text-[10px] text-amber-300 font-medium">None (Shadow)</span>
+          </div>
+
+          <div class="stage-grid-wrap grid grid-cols-2 gap-2" id="stage-grid"></div>
+
+          <div id="stage-controls" class="hidden space-y-2.5 pt-2 border-t border-white/10">
+            <div class="ghost-fade flex items-center justify-between gap-2">
+              <span class="text-[11px] text-gray-300">Stage Tint</span>
+              <div class="flex items-center gap-1.5">
+                <button data-tint="#1b1f2a" class="stage-tint-swatch w-5 h-5 rounded-full border border-white/30" style="background:#1b1f2a"></button>
+                <button data-tint="#2e2a27" class="stage-tint-swatch w-5 h-5 rounded-full border border-white/30" style="background:#2e2a27"></button>
+                <button data-tint="#8a847c" class="stage-tint-swatch w-5 h-5 rounded-full border border-white/30" style="background:#8a847c"></button>
+                <button data-tint="#d8dde6" class="stage-tint-swatch w-5 h-5 rounded-full border border-white/30" style="background:#d8dde6"></button>
+                <input id="input-stage-tint" type="color" value="#242834" class="w-6 h-6 rounded-md bg-transparent border border-white/25 cursor-pointer" />
+              </div>
+            </div>
+            <div class="slider-row space-y-1">
+              <div class="flex justify-between text-[11px]">
+                <span class="text-gray-300">Stage Roughness</span>
+                <span id="val-stage-rough" class="font-mono text-amber-400">0.55</span>
+              </div>
+              <input id="slider-stage-rough" type="range" min="0.02" max="1.0" step="0.02" value="0.55" />
+            </div>
+          </div>
+        </div>
+
+        <div class="ghost-fade fx-card rounded-2xl bg-white/5 border border-white/10 p-3 space-y-2">
+          <div class="text-xs font-semibold text-white">Atmospheric Particles</div>
+          <div class="grid grid-cols-3 gap-1.5" id="particle-pills">
+            <button data-particles="off" class="particle-pill py-1.5 rounded-xl text-[11px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-400/40 transition">Off</button>
+            <button data-particles="dust" class="particle-pill py-1.5 rounded-xl text-[11px] font-semibold bg-white/5 text-gray-300 border border-white/10 hover:bg-white/10 transition">Noir Dust</button>
+            <button data-particles="snow" class="particle-pill py-1.5 rounded-xl text-[11px] font-semibold bg-white/5 text-gray-300 border border-white/10 hover:bg-white/10 transition">Falling Snow</button>
+          </div>
+        </div>
+
+        <div class="fx-card rounded-2xl bg-white/5 border border-white/10 p-3 space-y-3">
+          <div class="ghost-fade flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-semibold text-white">HDRI Environment</div>
+              <div id="hdri-active-name" class="text-[10px] text-gray-400">Brown Photo Studio</div>
+            </div>
+            <button id="btn-upload-hdri" class="px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-amber-200 text-[11px] font-semibold active:scale-95 transition shrink-0">
+              Upload HDR / EXR
+            </button>
+          </div>
+
+          <div class="ghost-fade grid grid-cols-2 gap-1.5" id="hdri-grid"></div>
+
+          <div class="ghost-fade flex items-center justify-between text-xs text-gray-300 pt-1 border-t border-white/10">
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input id="chk-hdri-bg" type="checkbox" class="accent-amber-500 w-4 h-4 rounded" />
+              <span>Show HDRI Backdrop</span>
+            </label>
+          </div>
+
+          <div class="slider-row space-y-1">
+            <div class="flex justify-between text-[11px]">
+              <span class="text-gray-300">Backdrop Blur</span>
+              <span id="val-hdri-blur" class="font-mono text-amber-400">0.25</span>
+            </div>
+            <input id="slider-hdri-blur" type="range" min="0" max="1" step="0.02" value="0.25" />
+          </div>
+
+          <div class="slider-row space-y-1">
+            <div class="flex justify-between text-[11px]">
+              <span class="text-gray-300">HDRI Rotation</span>
+              <span id="val-hdri-rot" class="font-mono text-amber-400">0°</span>
+            </div>
+            <input id="slider-hdri-rot" type="range" min="0" max="360" step="1" value="0" />
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: POST-FX & ENVIRONMENT -->
+      <section id="tab-postfx" class="hidden space-y-3">
+        <div class="fx-card rounded-2xl bg-white/5 border border-white/10 p-3 space-y-3">
+          <div class="ghost-fade text-xs font-semibold text-white">Tone &amp; Environment</div>
+
+          <div class="slider-row space-y-1">
+            <div class="flex justify-between text-xs">
+              <span class="text-gray-200">AgX Exposure</span>
+              <span id="val-exposure" class="font-mono text-amber-400">1.00</span>
+            </div>
+            <input id="slider-exposure" type="range" min="0.3" max="2.5" step="0.02" value="1.0" />
+          </div>
+
+          <div class="slider-row space-y-1">
+            <div class="flex justify-between text-xs">
+              <span class="text-gray-200">Ambient / IBL Fill</span>
+              <span id="val-env-fill" class="font-mono text-amber-400">0.250</span>
+            </div>
+            <input id="slider-env-fill" type="range" min="0" max="1" step="0.002" value="0.72" />
+          </div>
+
+          <div class="slider-row space-y-1">
+            <div class="flex justify-between text-xs">
+              <span class="text-gray-200">Global Roughness Bias</span>
+              <span id="val-roughness" class="font-mono text-amber-400">0.00</span>
+            </div>
+            <input id="slider-roughness" type="range" min="-0.50" max="0.50" step="0.02" value="0.00" />
+          </div>
+        </div>
+
+        <div class="fx-card rounded-2xl bg-white/5 border border-white/10 p-3 space-y-3">
+          <div class="ghost-fade flex items-center justify-between">
+            <span class="text-xs font-semibold text-white">Post-Processing &amp; Filters</span>
+            <label class="flex items-center gap-2 text-xs text-gray-300 cursor-pointer">
+              <input id="chk-postfx" type="checkbox" checked class="accent-amber-500 w-4 h-4 rounded" />
+              <span>Enabled</span>
+            </label>
+          </div>
+
+          <div class="slider-row space-y-1">
+            <div class="flex justify-between text-xs">
+              <span class="text-gray-200">Contrast</span>
+              <span id="val-contrast" class="font-mono text-amber-400">1.00</span>
+            </div>
+            <input id="slider-contrast" type="range" min="0.4" max="2.0" step="0.02" value="1.0" />
+          </div>
+
+          <div class="slider-row space-y-1">
+            <div class="flex justify-between text-xs">
+              <span class="text-gray-200">Saturation</span>
+              <span id="val-saturation" class="font-mono text-amber-400">1.00</span>
+            </div>
+            <input id="slider-saturation" type="range" min="0.0" max="2.0" step="0.02" value="1.0" />
+          </div>
+
+          <div class="slider-row space-y-1">
+            <div class="flex justify-between text-xs">
+              <span class="text-gray-200">Bloom Strength</span>
+              <span id="val-bloom-str" class="font-mono text-amber-400">0.40</span>
+            </div>
+            <input id="slider-bloom-str" type="range" min="0" max="2.0" step="0.02" value="0.40" />
+          </div>
+
+          <div class="slider-row space-y-1">
+            <div class="flex justify-between text-xs">
+              <span class="text-gray-200">Bloom Threshold</span>
+              <span id="val-bloom-thr" class="font-mono text-amber-400">1.05</span>
+            </div>
+            <input id="slider-bloom-thr" type="range" min="0.1" max="2.0" step="0.02" value="1.05" />
+          </div>
+        </div>
+
+        <div class="ghost-fade fx-card rounded-2xl bg-white/5 border border-white/10 p-3 flex items-center justify-between text-xs text-gray-300">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input id="chk-shadows" type="checkbox" checked class="accent-amber-500 w-4 h-4 rounded" />
+            <span>Dynamic Shadows</span>
+          </label>
+          <button id="btn-reset-cam-inner" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-semibold text-white">Reset Camera</button>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <!-- High-Res Render Preview Modal -->
+  <div id="render-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass rounded-3xl p-4 max-w-lg w-full space-y-3 border border-white/15">
+      <div class="flex items-center justify-between">
+        <div>
+          <div class="text-sm font-bold text-white">High-Res Clean Render</div>
+          <div id="render-meta" class="text-[11px] text-gray-400">2× Supersampled PNG • No UI</div>
+        </div>
+        <button id="btn-close-render" class="w-8 h-8 rounded-full flex items-center justify-center text-gray-400 hover:text-white hover:bg-white/10">✕</button>
+      </div>
+      <div class="rounded-2xl overflow-hidden bg-black/60 border border-white/10 max-h-[60vh] flex items-center justify-center">
+        <img id="render-preview-img" alt="High-Res Render" class="max-h-[60vh] w-auto object-contain" />
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btn-download-render" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold active:scale-95 transition">Download PNG</button>
+        <button id="btn-share-render" class="flex-1 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold active:scale-95 transition">Share / Save</button>
+      </div>
+      <p class="text-[10px] text-center text-gray-400">Tip: On mobile, you can also long-press the image above to save.</p>
+    </div>
+  </div>
+
+  <!-- Subtle Floating Restore UI Button (visible only in Clean View) -->
+  <button id="btn-restore-ui" title="Show UI" class="hidden fixed bottom-4 right-4 z-40 w-10 h-10 rounded-full glass items-center justify-center text-amber-300 hover:bg-white/15 active:scale-95 transition shadow-xl">
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+      <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+    </svg>
+  </button>
+
+  <!-- Bottom Floating Dock -->
+  <nav id="bottom-dock" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 glass rounded-full p-1.5 flex items-center gap-1 shadow-2xl max-w-[97vw] transition-opacity duration-200">
+    <!-- Preset Launcher Pill -->
+    <button id="btn-open-studio" class="flex items-center gap-1.5 pl-2.5 pr-2 py-2 rounded-full bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-[11px] font-semibold active:scale-95 transition max-w-[116px] sm:max-w-[140px]">
+      <svg class="w-3.5 h-3.5 text-amber-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="4"/>
+        <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/>
+      </svg>
+      <span id="active-preset-label" class="truncate">Studio</span>
+      <svg class="w-3 h-3 opacity-70 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+      </svg>
+    </button>
+
+    <div class="w-px h-5 bg-white/10"></div>
+
+    <!-- Target Toggle 1: Cam (ON by default) -->
+    <button id="btn-target-cam" title="Target: Camera Orbit (ON/OFF)" class="px-2 py-1.5 rounded-full flex flex-col items-center justify-center bg-amber-500/25 text-amber-300 border border-amber-400/40 active:scale-95 transition">
+      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+      </svg>
+      <span class="text-[8px] font-bold leading-none mt-0.5">Cam</span>
+    </button>
+
+    <!-- Target Toggle 2: Obj (OFF by default) -->
+    <button id="btn-target-obj" title="Target: Object Rotate (ON/OFF)" class="px-2 py-1.5 rounded-full flex flex-col items-center justify-center text-gray-400 hover:text-white hover:bg-white/10 border border-transparent active:scale-95 transition">
+      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/>
+        <path stroke-linecap="round" stroke-linejoin="round" d="M3.27 6.96L12 12.01l8.73-5.05M12 22.08V12"/>
+      </svg>
+      <span class="text-[8px] font-bold leading-none mt-0.5">Obj</span>
+    </button>
+
+    <!-- Target Toggle 3: Rig (OFF by default) -->
+    <button id="btn-target-rig" title="Target: Light Rig Rotate (ON/OFF)" class="px-2 py-1.5 rounded-full flex flex-col items-center justify-center text-gray-400 hover:text-white hover:bg-white/10 border border-transparent active:scale-95 transition">
+      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="3"/>
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 2v3m0 14v3m10-10h-3M5 12H2m16.95-6.95l-2.12 2.12M7.17 16.83l-2.12 2.12m13.9 0l-2.12-2.12M7.17 7.17L5.05 5.05"/>
+      </svg>
+      <span class="text-[8px] font-bold leading-none mt-0.5">Rig</span>
+    </button>
+
+    <!-- Auto-Spin Direction Toggle (Right ▶ -> Off -> Left ◀ -> Off; starts Right ▶) -->
+    <button id="btn-spin-dir" title="Auto-Spin Direction: Right / Off / Left / Off" class="px-2.5 py-2 rounded-full flex items-center justify-center gap-1 bg-amber-500/25 text-amber-300 border border-amber-400/40 text-[10px] font-bold active:scale-95 transition min-w-[44px]">
+      <span id="label-spin-dir">▶</span>
+    </button>
+
+    <div class="w-px h-5 bg-white/10"></div>
+
+    <!-- Hide UI -->
+    <button id="btn-hide-ui" title="Clean View (Hide UI)" class="w-8 h-8 rounded-full flex items-center justify-center text-gray-300 hover:text-white hover:bg-white/10 active:scale-95 transition">
+      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+        <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+      </svg>
+    </button>
+  </nav>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
