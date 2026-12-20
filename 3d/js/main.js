@@ -77,7 +77,7 @@ async function resolveInitialModel(modelParam) {
   }
 
   try {
-    const res = await fetch('models.json');
+    const res = await fetch('models.json', { cache: 'no-cache' });
     if (res.ok) {
       const models = await res.json();
       const needle = modelParam.toLowerCase();

@@ -41,7 +41,7 @@ async function loadGallery() {
   const empty = document.getElementById('gallery-empty');
 
   try {
-    const res = await fetch('models.json');
+    const res = await fetch('models.json', { cache: 'no-cache' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const models = await res.json();
 
