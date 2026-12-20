@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { state } from './state.js';
+import { state, DIR_CYCLE } from './state.js';
 import { createThreeLightObjects } from './lights.js';
 import { playAnimation, replayCurrentAnimation } from './modelLoader.js';
 
@@ -17,7 +17,7 @@ export function cancelSurfacePick() {
   document.getElementById('pick-banner').classList.add('hidden');
 }
 
-export function setupPointerInteractions({ onToast, onLightsChanged }) {
+export function setupPointerInteractions({ onToast, onLightsChanged, onStopAutoSpin }) {
   const canvas = state.renderer.domElement;
   let downX = 0, downY = 0, downTime = 0;
   let prevX = 0;
@@ -37,6 +37,10 @@ export function setupPointerInteractions({ onToast, onLightsChanged }) {
 
   canvas.addEventListener('pointermove', (e) => {
     if (!state.isUserDragging || e.pointerId !== activePointerId || state.pickingLightId !== null) return;
+    if (DIR_CYCLE[state.spinDirIdx] !== 0 && Math.hypot(e.clientX - downX, e.clientY - downY) > 4) {
+      state.spinDirIdx = state.spinDirIdx === 0 ? 1 : 3;
+      if (onStopAutoSpin) onStopAutoSpin();
+    }
     const dx = e.clientX - prevX;
     prevX = e.clientX;
     if (dx === 0) return;

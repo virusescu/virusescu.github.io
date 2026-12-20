@@ -203,7 +203,7 @@ function initEngine() {
 
   renderStagesUI(showToast);
   window.addEventListener('resize', onWindowResize);
-  setupPointerInteractions({ onToast: showToast, onLightsChanged: renderLightsUI });
+  setupPointerInteractions({ onToast: showToast, onLightsChanged: renderLightsUI, onStopAutoSpin: syncSpinDirUI });
   setupUIEvents();
   syncSpinDirUI();
 

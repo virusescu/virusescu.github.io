@@ -12,5 +12,33 @@
     "file": "models/catalin.glb",
     "thumbnail": "thumbnails/catalin.jpg",
     "sizeMB": 50.9
+  },
+  {
+    "id": "ladybutterfly",
+    "name": "Lady Butterfly",
+    "file": "models/ladybutterfly.glb",
+    "thumbnail": "thumbnails/ladybutterfly.jpg",
+    "sizeMB": 42.15
+  },
+  {
+    "id": "oldman",
+    "name": "Old Man",
+    "file": "models/oldman.glb",
+    "thumbnail": "thumbnails/oldman.jpg",
+    "sizeMB": 24.77
+  },
+  {
+    "id": "spotty",
+    "name": "Spotty",
+    "file": "models/spotty.glb",
+    "thumbnail": "thumbnails/spotty.jpg",
+    "sizeMB": 6.05
+  },
+  {
+    "id": "wintervillage",
+    "name": "Winter Village",
+    "file": "models/wintervillage.glb",
+    "thumbnail": "thumbnails/wintervillage.jpg",
+    "sizeMB": 43.05
   }
 ]
