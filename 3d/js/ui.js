@@ -7,6 +7,7 @@ import { clearAllSceneLights, addLightToScene, createThreeLightObjects, disposeL
 import { loadLocalGLB, applyRoughnessBias, frameCameraToObject, replayCurrentAnimation } from './modelLoader.js';
 import { startSurfacePick, cancelSurfacePick } from './interactions.js';
 import { toggleGyro, captureHighResRender } from './capture.js';
+import { buildShareUrl } from './shareState.js';
 
 let toastTimer = null;
 export function showToast(msg) {
@@ -38,17 +39,20 @@ export function copyTextFallback(text, successMsg = 'Copied to clipboard') {
 }
 
 export async function copyShareLink() {
-  const url = window.location.href;
+  const url = await buildShareUrl();
+  try {
+    window.history.replaceState(null, '', url);
+  } catch {}
   if (navigator.clipboard && navigator.clipboard.writeText) {
     try {
       await navigator.clipboard.writeText(url);
-      showToast('Link copied!');
+      showToast('Customized link copied!');
       return;
     } catch {
       // fallback below
     }
   }
-  copyTextFallback(url, 'Link copied!');
+  copyTextFallback(url, 'Customized link copied!');
 }
 
 export function applyPreset(preset) {
@@ -489,7 +493,7 @@ export function renderLightsUI() {
   state.sceneLights.forEach((entry) => list.appendChild(createLightCard(entry)));
 }
 
-function styleTargetBtn(btn, isOn) {
+export function styleTargetBtn(btn, isOn) {
   btn.className = `px-2 py-1.5 rounded-full flex flex-col items-center justify-center border active:scale-95 transition ${
     isOn
       ? 'bg-amber-500/25 text-amber-300 border-amber-400/40'

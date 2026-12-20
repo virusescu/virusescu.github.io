@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { state } from './state.js';
+import { applySharedModelView } from './shareState.js';
 
 const gltfLoader = new GLTFLoader();
 const dracoLoader = new DRACOLoader();
@@ -186,6 +187,11 @@ function finalizeLoadedGltf(gltf, { displayName, sizeMB }, onToast) {
     onToast(`Loaded ${displayName}`);
   }
 
+  if (state.pendingSharedState) {
+    applySharedModelView(state.pendingSharedState, onToast);
+    state.pendingSharedState = null;
+  }
+
   window.__STUDIO_MODEL_READY = true;
   window.dispatchEvent(new CustomEvent('studio:model-ready', { detail: { name: displayName } }));
 }
@@ -253,6 +259,10 @@ export function buildDefaultSculpture() {
   cacheOriginalRoughness(group);
   state.modelRadius = 1.4;
   frameCameraToObject(state.loadedModelGroup);
+  if (state.pendingSharedState) {
+    applySharedModelView(state.pendingSharedState);
+    state.pendingSharedState = null;
+  }
   window.__STUDIO_MODEL_READY = true;
 }
 

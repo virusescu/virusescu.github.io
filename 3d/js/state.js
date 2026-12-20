@@ -80,5 +80,6 @@ export const state = {
   // Capture & model metadata
   lastRenderBlob: null,
   lastRenderBlobUrl: null,
-  currentModelMeta: null
+  currentModelMeta: null,
+  pendingSharedState: null
 };

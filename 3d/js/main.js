@@ -15,7 +15,8 @@ import { renderHdriUI, loadBuiltinHDRI } from './hdri.js';
 import { updateEmberFlicker } from './lights.js';
 import { buildDefaultSculpture, loadGLBFromUrl } from './modelLoader.js';
 import { setupPointerInteractions } from './interactions.js';
-import { showToast, applyPreset, renderLightsUI, setupUIEvents, syncSpinDirUI } from './ui.js';
+import { showToast, applyPreset, renderPresetsUI, renderLightsUI, setupUIEvents, syncSpinDirUI, styleTargetBtn } from './ui.js';
+import { readSharedStateFromHash, applySharedSceneSettings } from './shareState.js';
 
 const _orbitOffset = new THREE.Vector3();
 const _yAxis = new THREE.Vector3(0, 1, 0);
@@ -105,7 +106,7 @@ async function resolveInitialModel(modelParam) {
   buildDefaultSculpture();
 }
 
-function initEngine() {
+async function initEngine() {
   RectAreaLightUniformsLib.init();
   const container = document.getElementById('canvas-container');
 
@@ -189,17 +190,23 @@ function initEngine() {
     document.body.classList.add('clean-view');
   }
 
+  const shared = await readSharedStateFromHash();
+  if (shared) {
+    state.pendingSharedState = shared;
+    applySharedSceneSettings(shared, { showToast, renderPresetsUI, renderLightsUI, syncSpinDirUI, styleTargetBtn });
+  } else {
+    renderHdriUI(showToast);
+    loadBuiltinHDRI(state.currentHdriId, false, showToast);
+    buildStage('none', showToast);
+
+    const startId = presetParam || getTimeOfDayPresetId();
+    const startPreset = getAllPresets().find((p) => p.id === startId) || BUILTIN_PRESETS[1];
+    applyPreset(startPreset);
+  }
+
   if (spinParam === '0') {
     state.spinDirIdx = 1; // Off
   }
-
-  renderHdriUI(showToast);
-  loadBuiltinHDRI(state.currentHdriId, false, showToast);
-  buildStage('none', showToast);
-
-  const startId = presetParam || getTimeOfDayPresetId();
-  const startPreset = getAllPresets().find((p) => p.id === startId) || BUILTIN_PRESETS[1];
-  applyPreset(startPreset);
 
   renderStagesUI(showToast);
   window.addEventListener('resize', onWindowResize);
