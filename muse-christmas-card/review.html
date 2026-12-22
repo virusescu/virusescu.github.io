@@ -3,42 +3,46 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Muse Glimmer 1.5 — RTX 5080 Meta-Test Review &amp; Timings</title>
-<meta name="description" content="Benchmark timings, offload telemetry, live QA screenshots, and code/audio audit of Meta Muse Glimmer 1.5 (30B) running locally on an RTX 5080 (16 GB).">
+<title>Muse Glimmer 1.5 — 5-Run / 3-Tier Local Harness Benchmark</title>
+<meta name="description" content="5-run, 3-tier local RTX 5080 (16 GB) benchmark of Meta Muse Glimmer 1.5 (30B): Autonomous vs. Coarse Orchestration vs. Pure-Executor Step-by-Step Micro-Orchestration across claude --bare and omp.">
 <style>
 :root{
   --navy:#0b1e3a; --navy2:#122a52; --navy3:#0e2242;
   --emerald:#1b6b4a; --emerald2:#2e9e6b;
   --red:#c1272d; --red2:#e0454d; --gold:#f6c453; --gold2:#ffe08a;
-  --cream:#fff8e7; --cream2:#fff0d6; --ice:#bfe3ff; --ink:#24324d; --muted:#5a6a85;
-  --shadow:0 18px 50px rgba(0,0,0,.45); --radius:18px;
+  --cream:#fff8e7; --cream2:#fff0d6; --ink:#24324d; --muted:#4b5d7a;
+  --shadow:0 18px 50px rgba(0,0,0,.45);
 }
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
+html{scroll-behavior:smooth; background:#081428;}
 body{
   margin:0; min-height:100vh; color:var(--cream);
   font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
-  background:
+  background-color:#0b1e3a;
+  background-image:
     radial-gradient(1200px 600px at 80% -10%, rgba(46,158,107,.35), transparent 60%),
     radial-gradient(900px 500px at 10% 0%, rgba(193,39,45,.28), transparent 55%),
     linear-gradient(180deg,#081428 0%, #0b1e3a 45%, #10294f 100%);
   overflow-x:hidden;
 }
 #snowCanvas{position:fixed; inset:0; width:100%; height:100%; z-index:1; pointer-events:none;}
-.wrap{position:relative; z-index:2; max-width:1040px; margin:0 auto; padding:22px 16px 56px;}
-.topbar{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:22px;}
-.brand{display:flex; align-items:center; gap:10px; font-family:Georgia,"Times New Roman",serif; font-weight:700; letter-spacing:.4px; font-size:1.05rem; color:var(--cream); text-decoration:none;}
-.brand .flake{font-size:1.5rem; animation:spinSlow 9s linear infinite; display:inline-block; color:var(--gold2);}
+.wrap{position:relative; z-index:2; max-width:1160px; margin:0 auto; padding:22px 16px 56px;}
+.topbar{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:20px;}
+.brand{display:flex; align-items:center; gap:9px; font-family:Georgia,"Times New Roman",serif; font-weight:700; font-size:1.02rem; color:var(--cream); text-decoration:none;}
+.brand .flake{font-size:1.45rem; animation:spinSlow 9s linear infinite; display:inline-block; color:var(--gold2);}
 @keyframes spinSlow{to{transform:rotate(360deg)}}
-.top-actions{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
-.pill{background:rgba(255,255,255,.09); border:1px solid rgba(255,255,255,.18); padding:7px 13px; border-radius:999px; font-size:.85rem; color:var(--cream);}
+.top-actions{display:flex; align-items:center; gap:7px; flex-wrap:wrap;}
+.pill{background:rgba(255,255,255,.09); border:1px solid rgba(255,255,255,.18); padding:6px 11px; border-radius:999px; font-size:.8rem; color:var(--cream);}
 .pill b{color:var(--gold2)}
-.btn{border:none; cursor:pointer; font:inherit; font-weight:700; border-radius:999px; padding:9px 16px; text-decoration:none; display:inline-flex; align-items:center; gap:6px; transition:transform .15s, filter .15s;}
+.btn{border:none; cursor:pointer; font:inherit; font-weight:700; border-radius:999px; padding:7px 13px; font-size:.82rem; text-decoration:none; display:inline-flex; align-items:center; gap:5px; transition:transform .15s, filter .15s; white-space:nowrap;}
 .btn:hover{transform:translateY(-1px); filter:brightness(1.08);}
-.btn-primary{background:linear-gradient(180deg,var(--red2),var(--red)); color:#fff; box-shadow:0 8px 20px rgba(193,39,45,.4);}
+.btn-primary{background:linear-gradient(180deg,var(--red2),var(--red)); color:#fff; box-shadow:0 6px 16px rgba(193,39,45,.36);}
 .btn-gold{background:linear-gradient(180deg,var(--gold2),var(--gold)); color:#3d2a00;}
-h1,h2,h3{font-family:Georgia,"Times New Roman",serif; margin:0;}
-code{font-family:Consolas,"Cascadia Code",ui-monospace,monospace; font-size:.88em; padding:2px 6px; border-radius:6px;}
+.btn-emerald{background:linear-gradient(180deg,var(--emerald2),var(--emerald)); color:#fff;}
+.btn-blue{background:linear-gradient(180deg,#2c8cc9,#1c6496); color:#fff;}
+.btn-ghost{background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.26); color:var(--cream);}
+h1,h2,h3,h4{font-family:Georgia,"Times New Roman",serif; margin:0;}
+code{font-family:Consolas,"Cascadia Code",ui-monospace,monospace; font-size:.85em; padding:1.5px 5px; border-radius:5px;}
 
 .card{
   background:linear-gradient(180deg, rgba(255,248,231,.98), rgba(255,240,214,.97));
@@ -47,127 +51,159 @@ code{font-family:Consolas,"Cascadia Code",ui-monospace,monospace; font-size:.88e
 }
 .card code{background:rgba(11,30,58,.08); color:#8a2428;}
 
-.hero{padding:28px 24px 18px; text-align:center; border-bottom:1px solid rgba(185,130,47,.25);}
-.hero .eyebrow{letter-spacing:.26em; text-transform:uppercase; color:#b9822f; font-size:.78rem; font-weight:700; margin-bottom:8px;}
-.hero h1{font-size:clamp(1.75rem,4.5vw,2.75rem); color:var(--red); line-height:1.12; margin-bottom:10px;}
-.hero .sub{color:var(--muted); max-width:740px; margin:0 auto; line-height:1.6; font-size:.98rem;}
-.hero-meta{margin-top:14px; display:flex; justify-content:center; gap:10px; flex-wrap:wrap; font-size:.86rem; color:#6b4310;}
-.hero-meta span{background:rgba(246,196,83,.22); border:1px solid rgba(185,130,47,.35); padding:5px 12px; border-radius:999px;}
+.hero{padding:26px 22px 18px; text-align:center; border-bottom:1px solid rgba(185,130,47,.25);}
+.hero .eyebrow{letter-spacing:.22em; text-transform:uppercase; color:#9f6c1c; font-size:.75rem; font-weight:700; margin-bottom:8px;}
+.hero h1{font-size:clamp(1.65rem,4.2vw,2.55rem); color:var(--red); line-height:1.14; margin-bottom:10px;}
+.hero .sub{color:#3c4b66; max-width:840px; margin:0 auto; line-height:1.6; font-size:.96rem;}
+.hero-meta{margin-top:12px; display:flex; justify-content:center; gap:8px; flex-wrap:wrap; font-size:.82rem; color:#5a3709;}
+.hero-meta span{background:rgba(246,196,83,.24); border:1px solid rgba(185,130,47,.4); padding:4px 11px; border-radius:999px;}
+.hero-links{margin-top:14px; display:flex; justify-content:center; gap:8px; flex-wrap:wrap;}
 
 .verdict-band{
   margin:18px 18px 0;
   background:linear-gradient(180deg,var(--navy2),var(--navy3));
-  color:var(--cream); border-radius:16px; padding:20px 22px;
+  color:var(--cream); border-radius:16px; padding:18px 20px;
   border:1px solid rgba(246,196,83,.55);
-  display:grid; grid-template-columns:160px 1fr; gap:20px; align-items:center;
 }
 .verdict-band code{background:rgba(255,255,255,.12); color:var(--gold2);}
+.score-strip{display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin-bottom:14px;}
 .score-badge{
   text-align:center; background:rgba(255,255,255,.06);
-  border:2px solid var(--gold); border-radius:16px; padding:16px 10px;
+  border:1.5px solid rgba(246,196,83,.4); border-radius:14px; padding:12px 8px;
 }
-.score-badge .num{font-family:Georgia,serif; font-size:2.6rem; font-weight:700; color:var(--gold2); line-height:1;}
-.score-badge .den{font-size:.95rem; color:#bcd0f0; margin-top:4px;}
-.score-badge .tag{display:inline-block; margin-top:8px; font-size:.72rem; letter-spacing:.12em; text-transform:uppercase; background:var(--emerald); color:#fff; padding:3px 9px; border-radius:999px;}
-.verdict-copy h2{color:var(--gold2); font-size:1.3rem; margin-bottom:8px;}
-.verdict-copy p{margin:0; line-height:1.6; color:#e4eeff; font-size:.96rem;}
+.score-badge.winner{border:2px solid var(--gold2); background:rgba(46,158,107,.22); box-shadow:0 0 22px rgba(246,196,83,.22);}
+.score-badge.tier2{border-color:#7dd3fc; background:rgba(56,189,248,.12);}
+.score-badge .tier-lbl{font-size:.66rem; letter-spacing:.12em; text-transform:uppercase; color:#bcd5f5; font-weight:700;}
+.score-badge .run-name{font-size:.76rem; color:#f6ebd1; font-weight:700; margin:3px 0 6px;}
+.score-badge .num{font-family:Georgia,serif; font-size:2.1rem; font-weight:700; color:var(--gold2); line-height:1;}
+.score-badge .den{font-size:.78rem; color:#bcd0f0; margin-top:2px;}
+.score-badge .tag{display:inline-block; margin-top:7px; font-size:.64rem; letter-spacing:.08em; text-transform:uppercase; color:#fff; padding:2px 8px; border-radius:999px; font-weight:700;}
+.tag.base{background:#526685;}
+.tag.claude{background:#1d6fa5;}
+.tag.omp{background:var(--emerald);}
+.tag.champ{background:linear-gradient(90deg,#1b6b4a,#c58b1b);}
+.score-badge .time-note{margin-top:5px; font-size:.74rem; color:#dce9ff; line-height:1.35;}
+.verdict-copy h2{color:var(--gold2); font-size:1.25rem; margin-bottom:6px;}
+.verdict-copy p{margin:0; line-height:1.58; color:#e4eeff; font-size:.94rem;}
 
-.kpi-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:18px;}
-.kpi{
-  background:rgba(255,255,255,.72); border:1px solid rgba(185,130,47,.35);
-  border-radius:14px; padding:14px 14px 12px;
-}
-.kpi .label{font-size:.76rem; text-transform:uppercase; letter-spacing:.08em; color:#8a5c1a; font-weight:700;}
-.kpi .val{font-family:Georgia,serif; font-size:1.45rem; font-weight:700; color:var(--navy); margin:4px 0 2px;}
-.kpi .hint{font-size:.82rem; color:var(--muted); line-height:1.4;}
+.kpi-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:16px 18px;}
+.kpi{background:rgba(255,255,255,.84); border:1px solid rgba(185,130,47,.38); border-radius:14px; padding:13px 14px 11px;}
+.kpi .label{font-size:.72rem; text-transform:uppercase; letter-spacing:.08em; color:#8a5c1a; font-weight:700;}
+.kpi .val{font-family:Georgia,serif; font-size:1.32rem; font-weight:700; color:var(--navy); margin:4px 0 3px;}
+.kpi .hint{font-size:.79rem; color:#485975; line-height:1.38;}
 
-.section{margin:18px; padding:20px 22px; border-radius:16px;}
-.section-light{background:rgba(255,255,255,.72); border:1px solid rgba(185,130,47,.32);}
+.section{margin:18px; padding:18px 20px; border-radius:16px;}
+.section-light{background:rgba(255,255,255,.84); border:1px solid rgba(185,130,47,.35);}
 .section-dark{background:linear-gradient(180deg,var(--navy2),var(--navy3)); color:var(--cream); border:1px solid rgba(246,196,83,.5);}
 .section-dark code{background:rgba(255,255,255,.12); color:var(--gold2);}
-.section h2{font-size:1.35rem; margin-bottom:10px; display:flex; align-items:center; gap:8px;}
+.section h2{font-size:1.3rem; margin-bottom:9px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+.section h3{font-size:1.02rem; margin:15px 0 6px;}
 .section-light h2{color:var(--red);}
+.section-light h3{color:var(--navy);}
 .section-dark h2{color:var(--gold2);}
-.section p{line-height:1.6; margin:8px 0;}
+.section-dark h3{color:#bfe3ff;}
+.section p{line-height:1.56; margin:7px 0;}
 .section-light p, .section-light li{color:var(--ink);}
 .section-dark p, .section-dark li{color:#e2ecff;}
-.section ul{margin:8px 0; padding-left:20px;}
-.section li{margin-bottom:6px; line-height:1.55;}
+.section ul{margin:7px 0; padding-left:20px;}
+.section li{margin-bottom:5px; line-height:1.48; font-size:.9rem;}
 
-.table-wrap{overflow-x:auto; margin-top:12px; border-radius:12px;}
-table{width:100%; border-collapse:collapse; font-size:.89rem;}
-th,td{padding:10px 11px; text-align:left; vertical-align:top; line-height:1.45;}
-.section-light th{background:rgba(11,30,58,.08); color:var(--navy); font-weight:700; border-bottom:2px solid rgba(185,130,47,.35);}
+.table-wrap{overflow-x:auto; margin-top:10px; border-radius:12px;}
+table{width:100%; border-collapse:collapse; font-size:.82rem;}
+th,td{padding:8px 9px; text-align:left; vertical-align:top; line-height:1.38;}
+.section-light th{background:rgba(11,30,58,.08); color:var(--navy); font-weight:700; border-bottom:2px solid rgba(185,130,47,.38);}
 .section-light td{border-bottom:1px solid rgba(11,30,58,.1);}
 .section-light tr:last-child td{border-bottom:none;}
 .section-dark th{background:rgba(255,255,255,.09); color:var(--gold2); font-weight:700; border-bottom:1px solid rgba(246,196,83,.35);}
 .section-dark td{border-bottom:1px solid rgba(255,255,255,.1); color:#e6f0ff;}
 .section-dark tr:last-child td{border-bottom:none;}
+tr.total-row td{font-weight:700; background:rgba(246,196,83,.15); border-top:2px solid rgba(246,196,83,.45);}
+.section-light tr.total-row td{background:rgba(246,196,83,.2); color:var(--navy);}
 
-.badge{display:inline-block; padding:2px 8px; border-radius:999px; font-size:.75rem; font-weight:700; white-space:nowrap;}
-.b-ok{background:#d9f5e5; color:#115335;}
+.badge{display:inline-block; padding:2px 7px; border-radius:999px; font-size:.71rem; font-weight:700; white-space:nowrap;}
+.b-ok{background:#d9f5e5; color:#0f5132;}
 .b-warn{background:#fef0c7; color:#7a4b00;}
 .b-err{background:#fde2e4; color:#9b1c22;}
 .b-info{background:#dceeff; color:#144272;}
 .section-dark .b-ok{background:rgba(46,158,107,.28); color:#86efac; border:1px solid rgba(134,239,172,.35);}
 .section-dark .b-warn{background:rgba(246,196,83,.22); color:var(--gold2); border:1px solid rgba(246,196,83,.4);}
 .section-dark .b-err{background:rgba(224,69,77,.28); color:#fda4af; border:1px solid rgba(253,164,175,.4);}
+.section-dark .b-info{background:rgba(56,189,248,.22); color:#bae6fd; border:1px solid rgba(125,211,252,.4);}
 
-.callout{margin-top:14px; padding:13px 15px; border-radius:12px; font-size:.92rem; line-height:1.55;}
+.callout{margin-top:12px; padding:12px 14px; border-radius:12px; font-size:.88rem; line-height:1.52;}
 .section-light .callout{background:rgba(246,196,83,.18); border-left:4px solid #b9822f; color:#4b3208;}
 .section-dark .callout{background:rgba(255,255,255,.08); border-left:4px solid var(--gold); color:#eef5ff;}
 
-.timeline-bars{display:flex; flex-direction:column; gap:10px; margin-top:14px;}
-.tbar{display:grid; grid-template-columns:150px 1fr 90px; gap:12px; align-items:center; font-size:.88rem;}
-.tbar-track{height:18px; background:rgba(255,255,255,.1); border-radius:999px; overflow:hidden; position:relative;}
-.tbar-fill{height:100%; border-radius:999px;}
+.timeline-bars{display:flex; flex-direction:column; gap:9px; margin-top:12px;}
+.tbar{display:grid; grid-template-columns:220px 1fr 125px; gap:10px; align-items:center; font-size:.83rem;}
+.tbar-track{height:17px; background:rgba(255,255,255,.1); border-radius:999px; overflow:hidden; display:flex;}
+.tbar-fill{height:100%;}
 .tbar-fill.prod{background:linear-gradient(90deg,var(--emerald2),var(--gold));}
+.tbar-fill.fix{background:linear-gradient(90deg,#38bdf8,#818cf8);}
 .tbar-fill.stall{background:linear-gradient(90deg,#c1272d,#f59e0b);}
-.tbar-fill.setup{background:linear-gradient(90deg,#38bdf8,#818cf8);}
+.tbar-fill.smoke{background:#64748b;}
+.legend{display:flex; gap:14px; flex-wrap:wrap; margin-top:9px; font-size:.77rem; color:#c8daf5;}
+.legend i{display:inline-block; width:11px; height:11px; border-radius:3px; margin-right:5px; vertical-align:-1px;}
 
-.score-bars{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px;}
-.sbar{background:rgba(255,255,255,.78); border:1px solid rgba(185,130,47,.3); border-radius:12px; padding:12px 14px;}
-.sbar-head{display:flex; justify-content:space-between; font-weight:700; font-size:.92rem; margin-bottom:6px; color:var(--navy);}
-.sbar-head span:last-child{color:var(--red);}
-.sbar-track{height:9px; background:rgba(11,30,58,.12); border-radius:999px; overflow:hidden; margin-bottom:6px;}
-.sbar-fill{height:100%; background:linear-gradient(90deg,var(--emerald2),var(--gold)); border-radius:999px;}
-.sbar-fill.low{background:linear-gradient(90deg,var(--red),#f59e0b);}
-.sbar p{margin:0; font-size:.83rem; color:var(--muted); line-height:1.45;}
-
-.gallery{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px; margin-top:14px;}
-.shot{
-  margin:0; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.18);
-  border-radius:14px; overflow:hidden; display:flex; flex-direction:column;
+.gallery-tabs{display:flex; gap:7px; flex-wrap:wrap; margin:11px 0 13px;}
+.tab-btn{
+  border:1px solid rgba(246,196,83,.45); background:rgba(255,255,255,.08); color:var(--cream);
+  padding:6px 12px; border-radius:999px; font:inherit; font-size:.8rem; font-weight:700; cursor:pointer;
 }
-.shot img{width:100%; height:190px; object-fit:cover; object-position:top center; display:block; cursor:zoom-in; background:#081428;}
-.shot figcaption{padding:10px 12px; font-size:.83rem; color:#d7e6ff; line-height:1.45;}
-.shot figcaption b{color:var(--gold2); display:block; margin-bottom:2px;}
+.tab-btn:hover{background:rgba(255,255,255,.16);}
+.tab-btn[aria-pressed="true"]{background:var(--gold); color:#2b1c00; border-color:var(--gold2);}
+.run-gallery{margin-top:15px; padding-top:13px; border-top:1px solid rgba(255,255,255,.14);}
+.run-gallery:first-of-type{margin-top:4px; padding-top:0; border-top:none;}
+.run-gallery[hidden]{display:none;}
+.run-gallery-head{display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap; margin-bottom:9px;}
+.run-gallery-head h3{margin:0; font-size:1.02rem; color:var(--gold2);}
+.run-gallery-head a{color:#9fd8ff; font-size:.81rem; font-weight:700; text-decoration:none;}
+.run-gallery-head a:hover{text-decoration:underline;}
+.gallery{display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:11px;}
+.shot{margin:0; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.18); border-radius:11px; overflow:hidden; display:flex; flex-direction:column;}
+.shot img{width:100%; height:152px; object-fit:cover; object-position:top center; display:block; cursor:zoom-in; background:#081428;}
+.shot figcaption{padding:7px 9px; font-size:.77rem; color:#d7e6ff; line-height:1.38;}
+.shot figcaption > b:first-child{color:var(--gold2); display:block; margin-bottom:2px;}
+.shot figcaption b{color:var(--gold2);}
 
-.lightbox{
-  position:fixed; inset:0; z-index:90; background:rgba(5,12,26,.92);
-  display:none; align-items:center; justify-content:center; padding:24px; cursor:zoom-out;
-}
+.lightbox{position:fixed; inset:0; z-index:90; background:rgba(5,12,26,.92); display:none; align-items:center; justify-content:center; padding:24px; cursor:zoom-out;}
 .lightbox.open{display:flex;}
 .lightbox img{max-width:95vw; max-height:90vh; border-radius:12px; border:2px solid var(--gold); box-shadow:0 20px 60px rgba(0,0,0,.7);}
 
-.two-col{display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:10px;}
-.subcard{background:rgba(11,30,58,.04); border:1px solid rgba(11,30,58,.12); border-radius:12px; padding:14px;}
-.subcard h3{font-size:1.02rem; color:var(--navy); margin-bottom:8px;}
+.score-bars{display:grid; grid-template-columns:1fr 1fr; gap:11px; margin-top:11px;}
+.sbar{background:rgba(255,255,255,.88); border:1px solid rgba(185,130,47,.32); border-radius:12px; padding:10px 12px;}
+.sbar-head{display:flex; justify-content:space-between; font-weight:700; font-size:.87rem; margin-bottom:5px; color:var(--navy);}
+.sbar-head span:last-child{color:var(--red);}
+.sbar-track{height:8px; background:rgba(11,30,58,.12); border-radius:999px; overflow:hidden; margin-bottom:5px;}
+.sbar-fill{height:100%; background:linear-gradient(90deg,var(--emerald2),var(--gold)); border-radius:999px;}
+.sbar-fill.low{background:linear-gradient(90deg,var(--red),#f59e0b);}
+.sbar p{margin:0; font-size:.8rem; color:#485975; line-height:1.38;}
 
-footer{text-align:center; color:#9db6dd; font-size:.85rem; padding:16px 16px 4px;}
+.two-col{display:grid; grid-template-columns:1fr 1fr; gap:13px; margin-top:9px;}
+.three-col{display:grid; grid-template-columns:repeat(3,1fr); gap:11px; margin-top:9px;}
+.subcard{background:rgba(11,30,58,.04); border:1px solid rgba(11,30,58,.12); border-radius:12px; padding:13px;}
+.subcard h3{font-size:.98rem; color:var(--navy); margin:0 0 7px;}
+.subcard ul{margin:0; padding-left:18px;}
+.subcard li{font-size:.84rem; margin-bottom:4px;}
+.section-dark .subcard{background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.16);}
+.section-dark .subcard h3{color:var(--gold2);}
+
+footer{text-align:center; color:#b5cae8; font-size:.82rem; padding:16px 16px 6px; line-height:1.6;}
 footer a{color:var(--gold2);}
 
-@media (max-width:820px){
+@media (max-width:980px){
+  .score-strip{grid-template-columns:repeat(2,1fr);}
+  .three-col{grid-template-columns:1fr;}
   .kpi-grid{grid-template-columns:repeat(2,1fr);}
-  .verdict-band{grid-template-columns:1fr;}
   .score-bars,.two-col{grid-template-columns:1fr;}
-  .tbar{grid-template-columns:120px 1fr 72px; font-size:.82rem;}
+  .tbar{grid-template-columns:170px 1fr 100px; font-size:.79rem;}
 }
-@media (max-width:520px){
-  .kpi-grid{grid-template-columns:1fr;}
-  .section{margin:12px; padding:16px;}
-  .verdict-band{margin:12px 12px 0;}
-  .kpi-grid{margin:12px;}
+@media (max-width:560px){
+  .score-strip,.kpi-grid{grid-template-columns:1fr;}
+  .section,.verdict-band,.kpi-grid{margin:12px;}
+  .section{padding:14px 13px;}
+  .tbar{grid-template-columns:1fr; gap:4px;}
+  .gallery{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important;}
@@ -178,399 +214,651 @@ footer a{color:var(--gold2);}
 <canvas id="snowCanvas" aria-hidden="true"></canvas>
 <div class="wrap">
   <header class="topbar">
-    <a class="brand" href="index.html"><span class="flake" aria-hidden="true">&#10052;</span> Winter Post &bull; Muse Glimmer 1.5 Review</a>
+    <a class="brand" href="#top"><span class="flake" aria-hidden="true">&#10052;</span> Winter Post &bull; Glimmer 1.5 Benchmark</a>
     <div class="top-actions">
       <div class="pill">RTX 5080 <b>16 GB</b> &bull; Ollama <b>v0.40.25</b></div>
-      <a class="btn btn-primary" href="index.html">&#127876; Open Generated Card</a>
+      <a class="btn btn-ghost" href="index.html">T0 Baseline</a>
+      <a class="btn btn-blue" href="claude-bare/index.html">T1 claude</a>
+      <a class="btn btn-ghost" href="omp/index.html">T1 omp</a>
+      <a class="btn btn-gold" href="claude-bare-exec/index.html">T2 claude</a>
+      <a class="btn btn-emerald" href="omp-exec/index.html">T2 omp ★</a>
     </div>
   </header>
 
-  <article class="card">
+  <article class="card" id="top">
     <header class="hero">
-      <div class="eyebrow">Local Coding Agent Meta-Test &bull; December 22, 2026</div>
-      <h1>Meta Muse Glimmer 1.5 (30B) Review &amp; Timings</h1>
+      <div class="eyebrow">5-Run &bull; 3-Tier Local Coding Agent Benchmark &bull; December 22, 2026</div>
+      <h1>Muse Glimmer 1.5 (30B): Thinker vs. Pure Executor Across <code>claude --bare</code> &amp; <code>omp</code></h1>
       <p class="sub">
-        End-to-end local evaluation of Meta&rsquo;s open-weight 30B coding model running offline on a single consumer
-        <b>NVIDIA GeForce RTX 5080 (16 GB VRAM)</b> via Ollama and Claude Code CLI. Muse Glimmer 1.5 authored
-        <b>100%</b> of <a href="index.html" style="color:var(--red); font-weight:700;">index.html</a>
-        (<code>802</code> lines, <code>50,358</code> bytes) with <b>zero manual edits</b>.
+        Same open-weight local model (<b>muse-glimmer-1.5-64k</b> on one consumer <b>RTX 5080 16 GB</b>), tested across
+        <b>3 orchestration tiers</b>: <b>Tier 0</b> (autonomous single-shot), <b>Tier 1</b> (coarse 1-prompt-per-file), and
+        <b>Tier 2</b> (pure-executor: <b>9 isolated single-file micro-steps</b> with full blueprints, verbatim pseudocode, and
+        deterministic Node completion tests). <b>Zero manual edits</b> were made to any generated card file.
       </p>
       <div class="hero-meta">
-        <span>Model: <b>muse-glimmer-1.5</b> (Q4_K_S + CLIP + DFlash-2, 19 GB)</span>
-        <span>Harness: <b>claude --bare</b> &rarr; local <code>127.0.0.1:11434</code></span>
-        <span>License: <b>Apache 2.0</b></span>
+        <span>Model: <b>muse-glimmer-1.5-64k</b> (Q4_K_S + CLIP + DFlash-2, 19 GB)</span>
+        <span>Harnesses: <b>claude --bare</b> (<code>/v1/messages</code>) &amp; <b>omp</b> v19.8.4 (<code>/v1/responses</code>)</span>
+        <span>5 Cards &bull; 25 Edge Screenshots</span>
+      </div>
+      <div class="hero-links">
+        <a class="btn btn-ghost" style="color:var(--navy);border-color:rgba(11,30,58,.28);background:#fff;" href="index.html">T0: Baseline (802 L)</a>
+        <a class="btn btn-blue" href="claude-bare/index.html">T1: claude --bare</a>
+        <a class="btn btn-ghost" style="color:#0f5132;border-color:#2e9e6b;background:#eafaf1;" href="omp/index.html">T1: omp</a>
+        <a class="btn btn-gold" href="claude-bare-exec/index.html">T2: claude-bare-exec</a>
+        <a class="btn btn-emerald" href="omp-exec/index.html">&#9733; T2: omp-exec (Winner)</a>
       </div>
     </header>
 
-    <!-- VERDICT -->
-    <section class="verdict-band" aria-label="Overall verdict">
-      <div class="score-badge">
-        <div class="num">6.8</div>
-        <div class="den">out of 10</div>
-        <div class="tag">Viable Local Agent</div>
+    <!-- 5-RUN SCORE STRIP & VERDICT -->
+    <section class="verdict-band" aria-label="3-tier 5-run executive verdict">
+      <div class="score-strip">
+        <div class="score-badge">
+          <div class="tier-lbl">Tier 0 &bull; Autonomous</div>
+          <div class="run-name">Run A: Baseline</div>
+          <div class="num">6.8</div>
+          <div class="den">/ 10</div>
+          <div class="tag base">No Guidance</div>
+          <div class="time-note"><code>2h 11m 34s</code> raw<br><code>8m 37s</code> tuned finish</div>
+        </div>
+        <div class="score-badge">
+          <div class="tier-lbl">Tier 1 &bull; Coarse Prompts</div>
+          <div class="run-name">Run B: claude --bare</div>
+          <div class="num">9.2</div>
+          <div class="den">/ 10</div>
+          <div class="tag claude">T1 Speed Edge</div>
+          <div class="time-note"><code>52m 30s</code> span<br><code>49m 59s</code> model</div>
+        </div>
+        <div class="score-badge">
+          <div class="tier-lbl">Tier 1 &bull; Coarse Prompts</div>
+          <div class="run-name">Run C: omp</div>
+          <div class="num">9.3</div>
+          <div class="den">/ 10</div>
+          <div class="tag omp">T1 Leanest</div>
+          <div class="time-note"><code>57m 05s</code> span<br><code>54m 17s</code> model*</div>
+        </div>
+        <div class="score-badge tier2">
+          <div class="tier-lbl">Tier 2 &bull; Pure Executor</div>
+          <div class="run-name">Run D: claude-exec</div>
+          <div class="num">9.4</div>
+          <div class="den">/ 10</div>
+          <div class="tag claude">7/9 First-Try</div>
+          <div class="time-note"><code>56m 29s</code> 9-step<br><code>68m 14s</code> w/ polish</div>
+        </div>
+        <div class="score-badge winner">
+          <div class="tier-lbl">Tier 2 &bull; Pure Executor</div>
+          <div class="run-name">Run E: omp-exec</div>
+          <div class="num">9.7</div>
+          <div class="den">/ 10</div>
+          <div class="tag champ">&#9733; Overall Winner</div>
+          <div class="time-note"><b><code>41m 21s</code></b> 9-step<br><code>54m 14s</code> w/ SVG polish</div>
+        </div>
       </div>
       <div class="verdict-copy">
-        <h2>&#11088; Executive Verdict</h2>
+        <h2>&#11088; The Big Discovery: Harness Winner <i>Flips</i> When Glimmer Is Used as a Pure Executor!</h2>
         <p>
-          Muse Glimmer 1.5 genuinely runs locally on a <b>16 GB RTX 5080</b> at <b>12&ndash;19 tok/s</b> (bursts to
-          <b>25.4 tok/s</b>) thanks to <b>DFlash-2 speculative decoding</b>, even while spilling 9&ndash;12 of 53 layers to
-          system RAM. It produced a charming, zero-error, 100% offline, mobile-responsive Christmas card and caught 2 of its own
-          bugs via <code>node --check</code>. However, two Ollama/Claude Code gotchas (32K context truncation + a ~5-minute
-          <code>/v1/messages</code> timeout), a glaring <b>white-on-cream contrast bug</b> on the bottom two panels,
-          <b>non-cancellable pre-scheduled audio</b>, and a <b>garbled &ldquo;Jingle Bells&rdquo; melody</b> show why it still
-          needs human QA.
+          Moving from Tier 1 (coarse per-file prompts) to Tier 2 (<b>9 isolated single-file executor steps</b> with exact pseudocode and
+          automated Node completion tests) dramatically exposed how each harness treats a local 30B executor. In Tier 1,
+          <code>claude --bare</code> was slightly faster (<code>52m 30s</code> vs <code>57m 05s</code>). In <b>Tier 2</b>,
+          <b><code>omp</code> flipped the table decisively</b>: because <code>omp</code> exposed a crisp native <code>write</code> tool,
+          most micro-steps became surgical <b>3-turn loops (<code>write &rarr; node test &rarr; ALL PASS</code>)</b>, delivering
+          <b><code>41m 21s</code></b> for all 9 steps (<b><code>15m 08s</code> faster</b> than <code>claude --bare</code>!),
+          <b><code>8 / 9</code> first-try passes</b>, <b><code>0</code> tool errors</b>, <b><code>0</code> HTTP 500s</b>, and a
+          <b>100% green Edge QA pass before any fix pass</b>. Meanwhile, <code>claude --bare</code> lacked a dedicated <code>Write</code>
+          tool in <code>--bare</code> mode and fell back to <code>Bash</code> for every new file creation (<code>7</code> tool errors,
+          <code>1</code> HTTP 500, and retry stubbing in Steps 6&ndash;7 that required a <code>10m 48s</code> polish pass).
+        </p>
+        <p style="font-size:.78rem; color:#bfd3f2; margin-top:5px;">
+          *Run C excludes its separate one-time <code>1m 01s</code> pre-flight smoke test. Both Tier-2 cards deliver far more features than Tiers 0&ndash;1:
+          <b>3 themes</b> (Midnight / Alpine / Fireside), <b>2 exact carols</b> (<i>Jingle Bells</i> + <i>We Wish You a Merry Christmas</i>),
+          <b>URL-hash share links</b>, <b>10-badge collectible discovery grid</b>, and <b>chimney-smoke storybook village SVG</b>.
         </p>
       </div>
     </section>
 
     <!-- HEADLINE KPIS -->
-    <section class="kpi-grid" aria-label="Key metrics">
+    <section class="kpi-grid" aria-label="Key benchmark highlights">
       <div class="kpi">
-        <div class="label">Generation Speed</div>
-        <div class="val">12&ndash;19 tok/s</div>
-        <div class="hint">Bursts to <b>25.38 tok/s</b> with DFlash-2; prompt eval up to <b>1,415 tok/s</b></div>
+        <div class="label">Quality Progression</div>
+        <div class="val">6.8 &rarr; 9.3 &rarr; 9.7</div>
+        <div class="hint">Tier 0 Autonomous &rarr; Tier 1 Coarse &rarr; Tier 2 Pure-Executor (<code>omp-exec</code>)</div>
       </div>
       <div class="kpi">
-        <div class="label">RTX 5080 Offload</div>
-        <div class="val">41&ndash;44 / 53 GPU</div>
-        <div class="hint"><code>15.8 GiB</code> VRAM + ~<code>3.1 GiB</code> RAM; DFlash-2 <b>6/6</b> on GPU</div>
+        <div class="label">Fastest Full App Build</div>
+        <div class="val">41m 21s (omp)</div>
+        <div class="hint">9-step suite, <b>0 functional QA bugs</b>, <b>0 tool errors</b>, <b>0 HTTP 500s</b> (<code>-27%</code> vs <code>claude-exec</code>)</div>
       </div>
       <div class="kpi">
-        <div class="label">DFlash-2 Drafter</div>
-        <div class="val">3.47 tok / step</div>
-        <div class="hint"><b>34,638 / 56,073</b> drafted tokens accepted (80.4% pos-1)</div>
+        <div class="label">Turn &amp; Token Savings (T2)</div>
+        <div class="val">&minus;48% Turns / &minus;27% Tok</div>
+        <div class="hint"><code>omp-exec</code>: <b>52</b> turns &amp; <b>34.7K</b> decode tok vs <code>claude-exec</code>: <b>100</b> turns &amp; <b>47.7K</b> tok (incl. polish)</div>
       </div>
       <div class="kpi">
-        <div class="label">Live Edge QA</div>
-        <div class="val">0 Errors</div>
-        <div class="hint">0 console errors, 0 external requests, <code>AudioContext: running</code>, 0px mobile overflow</div>
+        <div class="label">Prompt Eval Speed (T2)</div>
+        <div class="val">958 tok/s avg</div>
+        <div class="hint"><code>omp-exec</code> peaked at <b>1,377 tok/s</b>; DFlash-2 hit <b>76.8&ndash;77.6%</b> draft acceptance in both T2 runs</div>
       </div>
     </section>
 
-    <!-- SETUP & HARDWARE -->
+    <!-- 5-WAY HEAD-TO-HEAD MATRIX -->
     <section class="section section-light">
-      <h2>&#128187; Machine Setup &amp; Model Footprint</h2>
-      <p>
-        Your machine already had <b>Ollama v0.40.5</b> (and <b>Claude Code v2.1.325</b>) installed, with no LM Studio.
-        Ollama was upgraded in-place to <b>v0.40.25</b> via <code>winget</code> (required for the native <code>glimmer-1.5</code>
-        renderer/parser), leaving your 4 existing models and <code>~/.claude/settings.json</code> completely untouched.
-      </p>
+      <h2>&#9878; 5-Way Head-to-Head Comparison Matrix</h2>
+      <p>Exact wall-clock times, Ollama token counts (summed directly from <code>server.log</code>), reliability stats, and headless Edge QA outcomes across all 5 runs.</p>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
-              <th>Component</th>
-              <th>Specification / Status</th>
-              <th>Details</th>
+              <th>Metric</th>
+              <th>Run A (T0)<br>Baseline</th>
+              <th>Run B (T1)<br><code>claude --bare</code></th>
+              <th>Run C (T1)<br><code>omp</code></th>
+              <th>Run D (T2)<br><code>claude-bare-exec</code></th>
+              <th>Run E (T2)<br><code>omp-exec</code> &#9733;</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td><b>GPU</b></td>
-              <td>NVIDIA GeForce RTX 5080</td>
-              <td><code>16,303 MiB</code> VRAM, CUDA 13.5 (driver 621.24), ~2.24 GiB used by desktop apps pre-load</td>
+              <td><b>Score</b></td>
+              <td><span class="badge b-warn">6.8 / 10</span></td>
+              <td><span class="badge b-ok">9.2 / 10</span></td>
+              <td><span class="badge b-ok">9.3 / 10</span></td>
+              <td><span class="badge b-ok">9.4 / 10</span></td>
+              <td><span class="badge b-ok">9.7 / 10</span></td>
             </tr>
             <tr>
-              <td><b>System RAM &amp; Disk</b></td>
-              <td><code>31.92 GiB</code> RAM (<code>20.31 GiB</code> free)</td>
-              <td><code>C:</code> 108.3 GB free, <code>D:</code> 954.4 GB free</td>
+              <td><b>Orchestration Style</b></td>
+              <td>Autonomous single-shot</td>
+              <td>4 coarse per-file prompts + 2 fixes</td>
+              <td>4 coarse per-file prompts + 2 fixes</td>
+              <td>9 isolated steps + pseudocode + tests</td>
+              <td>9 isolated steps + pseudocode + tests</td>
             </tr>
             <tr>
-              <td><b>Model Pull (`19 GB`)</b></td>
-              <td><code>muse-glimmer-1.5:latest</code></td>
-              <td><code>14.61 GB</code> Q4_K_S (27.9B LM) + <code>1.55 GB</code> CLIP vision (1.9B) + <code>1.75 GB</code> DFlash-2 drafter &bull; Pull time: <b>27m 39s</b> (~11&ndash;12 MB/s)</td>
+              <td><b>Initial Build Span</b></td>
+              <td><code>2h 11m 34s</code> raw</td>
+              <td><code>41m 09s</code> (4 files)</td>
+              <td><code>46m 29s</code> (4 files)</td>
+              <td><code>56m 29s</code> (9 steps)</td>
+              <td><b><code>41m 21s</code></b> (9 steps)</td>
             </tr>
             <tr>
-              <td><b>Context Aliases</b></td>
-              <td><code>muse-glimmer-1.5-32k</code> / <code>-64k</code></td>
-              <td>Zero-copy Modelfile aliases raising <code>num_ctx</code> from Ollama&rsquo;s <code>4096</code> default to <code>32,768</code> and <code>65,536</code></td>
+              <td><b>Total Span (+ QA / Polish)</b></td>
+              <td><code>2h 11m 34s</code></td>
+              <td><code>52m 30s</code></td>
+              <td><code>57m 05s</code>*</td>
+              <td><code>68m 14s</code></td>
+              <td><b><code>54m 14s</code></b>**</td>
+            </tr>
+            <tr>
+              <td><b>Active Model Time</b></td>
+              <td><code>8m 37s</code> tuned finish</td>
+              <td><code>49m 59s</code></td>
+              <td><code>54m 17s</code>*</td>
+              <td><code>67m 16s</code></td>
+              <td><b><code>53m 23s</code></b>**</td>
+            </tr>
+            <tr>
+              <td><b>First-Try Step Test Pass</b></td>
+              <td>N/A</td>
+              <td>N/A (no unit tests)</td>
+              <td>N/A (no unit tests)</td>
+              <td><span class="badge b-warn">7 / 9</span> (77.8%)</td>
+              <td><span class="badge b-ok">8 / 9</span> (88.9%)</td>
+            </tr>
+            <tr>
+              <td><b>Edge QA Pass 1 Clean?</b></td>
+              <td><span class="badge b-err">No</span> (bugs + contrast)</td>
+              <td><span class="badge b-err">No</span> (<code>$</code> + runaway)</td>
+              <td><span class="badge b-err">No</span> (<code>$</code> + lyrics)</td>
+              <td><span class="badge b-warn">Almost</span> (<code>gifts=0</code>, stub)</td>
+              <td><span class="badge b-ok">100% Yes!</span></td>
+            </tr>
+            <tr>
+              <td><b>Architecture &amp; Size</b></td>
+              <td>1 file &bull; <code>802 L</code> &bull; <code>50.4 KB</code></td>
+              <td>4 files &bull; <code>1,023 L</code> &bull; <code>64.4 KB</code></td>
+              <td>4 files &bull; <code>1,044 L</code> &bull; <code>65.3 KB</code></td>
+              <td>9 files &bull; <code>1,175 L</code> &bull; <code>62.8 KB</code></td>
+              <td>9 files &bull; <code>1,639 L</code> &bull; <code>68.3 KB</code></td>
+            </tr>
+            <tr>
+              <td><b>API &amp; Write Tool</b></td>
+              <td><code>/v1/messages</code> &bull; Edit/Bash</td>
+              <td><code>/v1/messages</code> &bull; Edit/Bash</td>
+              <td><code>/v1/responses</code> &bull; write/edit</td>
+              <td><code>/v1/messages</code> &bull; <b>Bash only</b> for new files</td>
+              <td><code>/v1/responses</code> &bull; native <b><code>write</code></b></td>
+            </tr>
+            <tr>
+              <td><b>Turns / Tools / Err</b></td>
+              <td>47 / &mdash; / 11 faults</td>
+              <td>117 / 102 / 2</td>
+              <td>79 / 78 / 2</td>
+              <td>100 / 80 / 7</td>
+              <td><b>52</b> / <b>51</b> / <b>0</b></td>
+            </tr>
+            <tr>
+              <td><b>HTTP 500 / Truncations</b></td>
+              <td>1 / 1</td>
+              <td><b>0 / 0</b> (84 reqs)</td>
+              <td><b>0 / 0</b> (79 reqs)</td>
+              <td>1 / 0 (87 reqs)</td>
+              <td><b>0 / 0</b> (60 reqs)</td>
+            </tr>
+            <tr>
+              <td><b>Tokens (Prompt / Decode)</b></td>
+              <td>&mdash; / 41,401 out</td>
+              <td>71,502 / 42,849</td>
+              <td>70,189 / 36,820</td>
+              <td>83,564 / 47,673</td>
+              <td>84,037 / <b>34,709</b></td>
+            </tr>
+            <tr>
+              <td><b>Decode Avg / Max (tok/s)</b></td>
+              <td>12&ndash;19 / <code>25.38</code></td>
+              <td><code>15.19</code> / <code>22.65</code></td>
+              <td><code>13.02</code> / <code>20.58</code></td>
+              <td><b><code>16.02</code></b> / <code>23.19</code></td>
+              <td><code>15.84</code> / <code>20.79</code></td>
+            </tr>
+            <tr>
+              <td><b>Prompt Avg / Max (tok/s)</b></td>
+              <td>&mdash; / <code>1,415.5</code></td>
+              <td><code>772.5</code> / <code>1,355.9</code></td>
+              <td><code>763.0</code> / <code>1,325.3</code></td>
+              <td><code>802.8</code> / <code>1,322.2</code></td>
+              <td><b><code>958.3</code></b> / <code>1,377.1</code></td>
+            </tr>
+            <tr>
+              <td><b>DFlash-2 Acceptance</b></td>
+              <td>3.47 tok/step</td>
+              <td><code>75.1%</code></td>
+              <td><code>69.4%</code></td>
+              <td><b><code>77.6%</code></b></td>
+              <td><code>76.8%</code></td>
+            </tr>
+            <tr>
+              <td><b>Features Delivered</b></td>
+              <td>1 song (broken), 1 theme, no share</td>
+              <td>1 exact song, 1 theme, no share</td>
+              <td>1 exact song, 1 theme, checklist</td>
+              <td><b>3 themes, 2 exact songs, share, 10 badges</b></td>
+              <td><b>3 themes, 2 exact songs, share, 10 badges</b></td>
+            </tr>
+            <tr>
+              <td><b>Contrast (H / B / I)</b></td>
+              <td><span class="badge b-err">Fail</span> white/cream</td>
+              <td><code>7.99 / 14.94 / 15.19</code></td>
+              <td><code>6.93 / 12.94 / 15.19</code></td>
+              <td><b><code>8.00 / 14.95 / 15.19</code></b></td>
+              <td><b><code>8.00 / 14.95 / 15.19</code></b></td>
+            </tr>
+            <tr>
+              <td><b>Music &amp; Pause Accuracy</b></td>
+              <td><span class="badge b-err">Garbled / overlap</span></td>
+              <td>100% JB &bull; True Pause</td>
+              <td>100% JB &bull; True Pause</td>
+              <td>100% JB+WWY &bull; True Pause</td>
+              <td>100% JB+WWY &bull; True Pause</td>
             </tr>
           </tbody>
         </table>
       </div>
+      <p style="font-size:.8rem; color:#5a6a85; margin-top:8px;">
+        *Run C excludes its <code>1m 01s</code> smoke test. **Run E&rsquo;s polish pass (<code>12m 04s</code>) was <b>visual-only</b> (upgrading the simplified Step-7 SVG to the full aurora/hills/cottage art); functionally, <code>omp-exec</code> passed 100% of Edge QA right after the <b><code>41m 21s</code></b> 9-step build!
+      </p>
     </section>
 
-    <!-- TIMINGS & TELEMETRY -->
+    <!-- PER-STEP MICRO-ORCHESTRATION TABLE (RUN D vs RUN E) -->
     <section class="section section-dark">
-      <h2>&#9201; End-to-End Timings &amp; Benchmark Telemetry</h2>
+      <h2>&#9201; Tier-2 Per-Step Breakdown: Isolated Pure-Executor Prompts (Steps 1&ndash;9)</h2>
       <p>
-        Every phase was timed wall-to-wall from PowerShell and cross-checked against Ollama&rsquo;s <code>server.log</code>
-        and Claude Code&rsquo;s <code>stream-json</code> transcripts.
+        Both harnesses executed the <b>exact same 9 isolated prompt files</b> (fresh context every step, complete blueprint + pseudocode + Node completion test).
+        Every single step where a small isolated file was written cleanly ran in <b>1m 26s &ndash; 6m 41s</b>!
       </p>
 
-      <div class="timeline-bars" aria-label="Visual duration breakdown">
-        <div class="tbar">
-          <div>Ollama Upgrade</div>
-          <div class="tbar-track"><div class="tbar-fill setup" style="width:8%"></div></div>
-          <div><b>4m 48s</b></div>
-        </div>
-        <div class="tbar">
-          <div>Model Pull (19 GB)</div>
-          <div class="tbar-track"><div class="tbar-fill setup" style="width:44%"></div></div>
-          <div><b>27m 39s</b></div>
-        </div>
-        <div class="tbar">
-          <div>Bench + CLI Smoke</div>
-          <div class="tbar-track"><div class="tbar-fill prod" style="width:6%"></div></div>
-          <div><b>4m 10s</b></div>
-        </div>
-        <div class="tbar">
-          <div>Run 1 (32K, high)</div>
-          <div class="tbar-track"><div class="tbar-fill stall" style="width:94%"></div></div>
-          <div><b>59m 20s</b></div>
-        </div>
-        <div class="tbar">
-          <div>Run 2 (64K, med)</div>
-          <div class="tbar-track"><div class="tbar-fill stall" style="width:100%"></div></div>
-          <div><b>63m 37s</b></div>
-        </div>
-        <div class="tbar">
-          <div>Run 3 (64K, low)</div>
-          <div class="tbar-track"><div class="tbar-fill prod" style="width:10%"></div></div>
-          <div><b>6m 02s</b></div>
-        </div>
-        <div class="tbar">
-          <div>Run 3b (Finish+QA)</div>
-          <div class="tbar-track"><div class="tbar-fill prod" style="width:4%"></div></div>
-          <div><b>2m 35s</b></div>
-        </div>
-      </div>
-
-      <div class="table-wrap" style="margin-top:18px;">
+      <div class="table-wrap">
         <table>
           <thead>
             <tr>
-              <th>Phase / Run</th>
-              <th>Model &amp; Effort</th>
-              <th>Wall Time</th>
-              <th>Turns / Tok</th>
-              <th>Status</th>
-              <th>What Happened</th>
+              <th>Isolated Step &amp; Target File</th>
+              <th>Run D: <code>claude --bare</code><br>(Time &bull; Turns &bull; Tools &bull; Test 1)</th>
+              <th>Run E: <code>omp</code><br>(Time &bull; Turns &bull; Tools &bull; Test 1)</th>
+              <th>Winner &amp; Observation</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td><b>Cold Bench (4K)</b></td>
-              <td><code>latest</code> / <code>xhigh</code></td>
-              <td><code>3m 09s</code> (<code>115.9s</code> load)</td>
-              <td>369 out</td>
-              <td><span class="badge b-ok">10.61 tok/s</span></td>
-              <td>VRAM <code>15,810 / 16,303 MiB</code>. Revealed Ollama default <code>num_ctx = 4096</code>.</td>
+              <td><b>Step 1:</b> <code>index.html</code> (shell, 46 IDs)</td>
+              <td><code>2m 24s</code> &bull; 3T &bull; 2 Bash &bull; <span class="badge b-ok">PASS</span></td>
+              <td><code>2m 18s</code> &bull; 3T &bull; 1 write, 1 bash &bull; <span class="badge b-ok">PASS</span></td>
+              <td><b><code>omp</code> (&minus;6s)</b> &mdash; dead heat, crisp 3-turn loop</td>
             </tr>
             <tr>
-              <td><b>Warm Bench (32K)</b></td>
-              <td><code>32k</code> / <code>medium</code></td>
-              <td><code>38.5s</code> (<code>23.5s</code> load)</td>
-              <td>161 in / 272 out</td>
-              <td><span class="badge b-ok">18.89 tok/s</span></td>
-              <td>Prompt eval <code>317.5 tok/s</code>; <b>44/53</b> GPU layers; KV only <code>124 MiB</code> CUDA0.</td>
+              <td><b>Step 2:</b> <code>css/base.css</code> (3 themes, 3D env)</td>
+              <td><code>2m 55s</code> &bull; 4T &bull; 3 Bash &bull; <span class="badge b-ok">PASS</span></td>
+              <td><code>6m 40s</code> &bull; 9T &bull; 2 write, 6 bash &bull; <span class="badge b-ok">PASS</span></td>
+              <td><b><code>claude</code> (&minus;3m 45s)</b> &mdash; <code>omp</code> self-tweaked twice</td>
             </tr>
             <tr>
-              <td><b>CLI Smoke Test</b></td>
-              <td><code>32k</code> / <code>medium</code></td>
-              <td><code>19.9s</code></td>
-              <td>2 turns / 269 out</td>
-              <td><span class="badge b-ok">Exit 0</span></td>
-              <td>Wrote &amp; verified <code>smoke.txt</code> on first try via local <code>/v1/messages</code>.</td>
+              <td><b>Step 3:</b> <code>css/scene.css</code> (SVG FX, lids)</td>
+              <td><code>3m 19s</code> &bull; 6T &bull; 5 Bash &bull; <span class="badge b-ok">PASS</span></td>
+              <td><b><code>1m 32s</code></b> &bull; 3T &bull; 1 write, 1 bash &bull; <span class="badge b-ok">PASS</span></td>
+              <td><b><code>omp</code> (2.2&times; faster!)</b> &mdash; <code>20.3 tok/s</code> avg</td>
             </tr>
             <tr>
-              <td><b>Run 1</b></td>
-              <td><code>32k</code> / <code>high</code></td>
-              <td><code>59m 20s</code></td>
-              <td>20 turns / 31,300 out</td>
-              <td><span class="badge b-err">HTTP 500</span></td>
-              <td>Wrote lines <b>1&ndash;593 (40,471 B)</b> across 16 tool calls (~25m in one 29.9K-char thinking block). Hit <code>n_tokens=32767, truncated=1</code>, cutting off a Bash call &rarr; ATEM parser 500 + ~7m retries.</td>
+              <td><b>Step 4:</b> <code>css/studio.css</code> (deck, AAA panels)</td>
+              <td><code>5m 52s</code> &bull; 10T &bull; 7B/1R/1E (1 err) &bull; <span class="badge b-ok">PASS</span></td>
+              <td><b><code>2m 24s</code></b> &bull; 3T &bull; 1 write, 1 bash &bull; <span class="badge b-ok">PASS</span></td>
+              <td><b><code>omp</code> (2.4&times; faster!)</b> &mdash; zero quote hiccups</td>
             </tr>
             <tr>
-              <td><b>Run 2</b></td>
-              <td><code>64k</code> / <code>medium</code></td>
-              <td><code>63m 37s</code></td>
-              <td>4 turns / 2,670 out</td>
-              <td><span class="badge b-err">Timeout</span></td>
-              <td>Prompt eval hit <b>1,415.5 tok/s</b> (14K tok in 9.9s; <b>41/53</b> GPU). Tried to emit entire Web Audio engine in 1 call (&gt;3,832 tok), hitting ~5m00s timeout &rarr; 10 retries (~50m wasted).</td>
+              <td><b>Step 5:</b> <code>js/music-data.js</code> (2 exact carols)</td>
+              <td><code>1m 43s</code> &bull; 4T &bull; 3 Bash &bull; <span class="badge b-ok">PASS</span></td>
+              <td><code>1m 44s</code> &bull; 3T &bull; 1 write, 1 bash &bull; <span class="badge b-ok">PASS</span></td>
+              <td><b>Tie (1s)</b> &mdash; both <code>20.6 tok/s</code> avg, 100% exact notes</td>
             </tr>
             <tr>
-              <td><b>Run 3</b></td>
-              <td><code>64k</code> / <code>low</code></td>
-              <td><code>6m 02s</code></td>
-              <td>15 turns / 5,638 out</td>
-              <td><span class="badge b-warn">Max Turns</span></td>
-              <td>Chunked 60&ndash;75 lines/call. <b>Zero errors/timeouts!</b> Grew file to <code>49,667 B</code>; pivoted cleanly from blocked Bash heredoc to <code>Edit</code> tool.</td>
+              <td><b>Step 6:</b> <code>js/audio-engine.js</code> (scheduler)</td>
+              <td><code>10m 30s</code> <span class="badge b-err">FAIL</span> + <code>4m 43s</code> retry <span class="badge b-ok">PASS</span></td>
+              <td><b><code>6m 41s</code></b> &bull; 7T &bull; 1 write, 1 bash, reads &bull; <span class="badge b-ok">PASS</span></td>
+              <td><b><code>omp</code> (2.3&times; faster!)</b> &mdash; nailed full engine first try!</td>
             </tr>
             <tr>
-              <td><b>Run 3b</b></td>
-              <td><code>64k</code> / <code>low</code> (<code>--continue</code>)</td>
-              <td><code>2m 35s</code></td>
-              <td>8 turns / 1,793 out</td>
-              <td><span class="badge b-ok">Exit 0</span></td>
-              <td>Finished <b>802 lines (50,358 B)</b>, passed <code>node --check</code>, checked all DOM IDs &amp; external URLs, and <b>self-fixed 2 scheduler bugs</b>.</td>
+              <td><b>Step 7:</b> <code>js/svg-scene.js</code> (900&times;520 SVG)</td>
+              <td><code>10m 30s</code> <span class="badge b-err">500</span> + <code>3m 06s</code> retry <span class="badge b-ok">PASS</span></td>
+              <td><code>10m 00s</code> <span class="badge b-err">FAIL</span> + <code>2m 54s</code> retry <span class="badge b-ok">PASS</span></td>
+              <td><b>Both hit single-write ceiling</b> &mdash; retries simplified SVG</td>
+            </tr>
+            <tr>
+              <td><b>Step 8:</b> <code>js/snow-fx.js</code> (dual HiDPI)</td>
+              <td><code>1m 49s</code> &bull; 5T &bull; 4 Bash &bull; <span class="badge b-ok">PASS</span></td>
+              <td><b><code>1m 26s</code></b> &bull; 4T &bull; 1 write, 1 bash, 2 read &bull; <span class="badge b-ok">PASS</span></td>
+              <td><b><code>omp</code> (&minus;23s)</b> &mdash; 1800&times;1040 HiDPI verified</td>
+            </tr>
+            <tr>
+              <td><b>Step 9:</b> <code>js/app.js</code> (theme, share, 10 UX)</td>
+              <td><code>9m 36s</code> &bull; 8T &bull; 7 Bash (1 err) &bull; <span class="badge b-ok">PASS</span></td>
+              <td><b><code>5m 40s</code></b> &bull; 6T &bull; 1 write, 2 bash, 4 read &bull; <span class="badge b-ok">PASS</span></td>
+              <td><b><code>omp</code> (1.7&times; faster!)</b> &mdash; 0 double-click bug!</td>
+            </tr>
+            <tr class="total-row">
+              <td>9-Step Suite Total</td>
+              <td><code>56m 29s</code> &bull; 76T &bull; 57 tools &bull; 6 err &bull; 7/9</td>
+              <td><b><code>41m 21s</code></b> &bull; <b>47T</b> &bull; <b>47 tools</b> &bull; <b>0 err</b> &bull; <b>8/9</b></td>
+              <td><b><code>omp</code> saves 15m 08s &amp; 0 errors!</b></td>
+            </tr>
+            <tr>
+              <td><b>Post-QA Polish Pass</b></td>
+              <td><code>10m 48s</code> &bull; 24T &bull; 23 tools (functional + SVG)</td>
+              <td><code>12m 04s</code> &bull; 5T &bull; 4 tools (<b>SVG visual only</b>)*</td>
+              <td>Run D fixed 3 bugs; Run E upgraded art only</td>
+            </tr>
+            <tr class="total-row">
+              <td>Grand Total (incl. Polish &amp; QA)</td>
+              <td><code>68m 14s</code> span (<code>67m 16s</code> model)</td>
+              <td><b><code>54m 14s</code></b> span (<code>53m 23s</code> model)</td>
+              <td><b><code>omp</code> wins by 14m 00s!</b></td>
             </tr>
           </tbody>
         </table>
       </div>
-
-      <div class="callout">
-        <b>Key Practical Lesson for RTX 5080 (16 GB) + Claude Code:</b> Always use <code>num_ctx 65536</code> (hybrid
-        sliding-window KV cache only adds ~600 MiB VRAM), stick to <code>--effort low</code> or <code>medium</code>, and
-        ask for small incremental <code>Edit</code> chunks (&le;75 lines/turn) so no single call exceeds the ~5-minute
-        <code>/v1/messages</code> timeout. With those settings (Run 3 + 3b), Muse Glimmer completed &amp; verified the
-        entire remaining engine in just <b>8m 37s</b>!
-      </div>
-    </section>
-
-    <!-- LIVE BROWSER QA & SCREENSHOTS -->
-    <section class="section section-dark">
-      <h2>&#128247; Live Browser QA &amp; Captured Screenshots</h2>
-      <p>
-        Automated end-to-end QA ran via headless Microsoft Edge (<code>msedge.exe --headless=new</code> over CDP) against
-        <code>http://127.0.0.1:8765/</code>. Result: <b>0 console errors</b>, <b>0 uncaught exceptions</b>, <b>0 external
-        network requests</b>, <code>AudioContext.state === "running"</code>, all 10 interactive scene elements &amp; live
-        personalization verified, and <b>0 px mobile horizontal overflow</b> (<code>390 / 390</code>). Click any
-        screenshot to inspect full-size.
+      <p style="font-size:.79rem; color:#bfd3f2; margin-top:7px;">
+        *During Run E&rsquo;s 12m 04s SVG polish pass, Glimmer emitted 3,871+ tokens in a single <code>write</code> call, hitting 1 auto-recovered OpenAI Responses stream-idle stall before finishing cleanly with <code>EXIT 0</code> and zero data loss.
       </p>
-      <div class="gallery">
-        <figure class="shot">
-          <img src="screenshots/qa_01_envelope.png" alt="Closed envelope landing state">
-          <figcaption><b>1. Landing Envelope (1440&times;900)</b>Crisp dark-winter aesthetic &amp; falling snow; minor nit: red wax seal overlaps recipient text.</figcaption>
-        </figure>
-        <figure class="shot">
-          <img src="screenshots/qa_02_opened_card.png" alt="Opened Christmas card full page">
-          <figcaption><b>2. Opened Card (Full Page)</b>Festive SVG scene &amp; music panel look great; bottom two panels suffer severe white-on-cream contrast bug.</figcaption>
-        </figure>
-        <figure class="shot">
-          <img src="screenshots/qa_03_interacted.png" alt="Interacted scene with opened presents and toast">
-          <figcaption><b>3. Interactive Scene State</b>All 3 present lids opened, glowing tree star, emoji bursts, toast banner, and live To/From updates.</figcaption>
-        </figure>
-        <figure class="shot">
-          <img src="screenshots/qa_04_music_playing.png" alt="Web Audio player actively playing">
-          <figcaption><b>4. Web Audio Player Active</b>High-contrast navy panel, progress bar advancing, <code>&#9834; E4 &middot; 120 BPM</code> badge, and live spectrum bars.</figcaption>
-        </figure>
-        <figure class="shot">
-          <img src="screenshots/qa_05_mobile.png" alt="Mobile 390x844 full page">
-          <figcaption><b>5. Mobile (390&times;844)</b>Zero horizontal overflow (<code>390/390</code>), clean single-column wrap; same bottom-panel contrast issue.</figcaption>
-        </figure>
+
+      <h3>Stacked Start-to-Finish Duration Comparison (All 5 Runs)</h3>
+      <div class="timeline-bars" aria-label="5-run stacked duration comparison">
+        <div class="tbar">
+          <div>A: T0 Baseline (Raw)</div>
+          <div class="tbar-track">
+            <div class="tbar-fill stall" style="width:93%"></div>
+            <div class="tbar-fill prod" style="width:7%"></div>
+          </div>
+          <div><b>2h 11m 34s</b></div>
+        </div>
+        <div class="tbar">
+          <div>B: T1 <code>claude --bare</code></div>
+          <div class="tbar-track">
+            <div class="tbar-fill prod" style="width:31%"></div>
+            <div class="tbar-fill fix" style="width:7%"></div>
+            <div class="tbar-fill smoke" style="width:2%"></div>
+          </div>
+          <div><b>52m 30s</b></div>
+        </div>
+        <div class="tbar">
+          <div>C: T1 <code>omp</code></div>
+          <div class="tbar-track">
+            <div class="tbar-fill prod" style="width:35%"></div>
+            <div class="tbar-fill fix" style="width:6.4%"></div>
+            <div class="tbar-fill smoke" style="width:2%"></div>
+          </div>
+          <div><b>57m 05s</b></div>
+        </div>
+        <div class="tbar">
+          <div>D: T2 <code>claude-bare-exec</code></div>
+          <div class="tbar-track">
+            <div class="tbar-fill prod" style="width:43%"></div>
+            <div class="tbar-fill fix" style="width:8.2%"></div>
+            <div class="tbar-fill smoke" style="width:0.8%"></div>
+          </div>
+          <div><b>68m 14s</b></div>
+        </div>
+        <div class="tbar">
+          <div>E: T2 <code>omp-exec</code> &#9733;</div>
+          <div class="tbar-track">
+            <div class="tbar-fill prod" style="width:31.4%"></div>
+            <div class="tbar-fill fix" style="width:9.1%"></div>
+            <div class="tbar-fill smoke" style="width:0.7%"></div>
+          </div>
+          <div><b>54m 14s</b> (41m raw)</div>
+        </div>
+      </div>
+      <div class="legend">
+        <span><i style="background:linear-gradient(90deg,var(--emerald2),var(--gold))"></i>Build Steps</span>
+        <span><i style="background:linear-gradient(90deg,#38bdf8,#818cf8)"></i>Fix / Visual Polish Pass</span>
+        <span><i style="background:linear-gradient(90deg,#c1272d,#f59e0b)"></i>Baseline Stalls / Timeouts</span>
+        <span><i style="background:#64748b"></i>Edge QA &amp; Gaps</span>
       </div>
     </section>
 
-    <!-- MUSICAL & AUDIO AUDIT -->
+    <!-- ALL 25 SCREENSHOTS -->
+    <section class="section section-dark" id="screenshots">
+      <h2>&#128247; Live Browser QA Screenshots (All 25 Captures)</h2>
+      <p>Automated headless Microsoft Edge captures (<code>1440&times;900</code> desktop + <code>390&times;844</code> mobile) across all 5 cards. Click any image to zoom, or filter by tier/run.</p>
+      <div class="gallery-tabs" role="group" aria-label="Filter screenshots by run">
+        <button class="tab-btn" type="button" data-filter="all" aria-pressed="true">All 5 Runs (25)</button>
+        <button class="tab-btn" type="button" data-filter="omp-exec" aria-pressed="false">T2: omp-exec (5) &#9733;</button>
+        <button class="tab-btn" type="button" data-filter="claude-exec" aria-pressed="false">T2: claude-exec (5)</button>
+        <button class="tab-btn" type="button" data-filter="omp" aria-pressed="false">T1: omp (5)</button>
+        <button class="tab-btn" type="button" data-filter="claude" aria-pressed="false">T1: claude (5)</button>
+        <button class="tab-btn" type="button" data-filter="baseline" aria-pressed="false">T0: Baseline (5)</button>
+      </div>
+
+      <!-- Run E -->
+      <div class="run-gallery" data-run="omp-exec">
+        <div class="run-gallery-head">
+          <h3>&#9733; Run E &bull; Tier 2 Pure-Executor <code>omp-exec</code> (9.7 / 10 &bull; 41m 21s raw / 54m 14s polished)</h3>
+          <a href="omp-exec/index.html">Open card &rarr;</a>
+        </div>
+        <div class="gallery">
+          <figure class="shot"><img src="omp-exec/screenshots/qa_01_envelope.png" alt="omp-exec envelope"><figcaption><b>1. Envelope (1440&times;900)</b>Midnight/Alpine/Fireside switcher, crimson envelope, <b>0 px overlap</b>.</figcaption></figure>
+          <figure class="shot"><img src="omp-exec/screenshots/qa_02_opened_card.png" alt="omp-exec opened card"><figcaption><b>2. Opened Card</b>Dual aurora, moon halo, glowing cottage windows + visible fire, 10 badges.</figcaption></figure>
+          <figure class="shot"><img src="omp-exec/screenshots/qa_03_interacted.png" alt="omp-exec interacted"><figcaption><b>3. Interacted Scene</b>All 3 gift lids lifted (<code>&#129528;</code> <code>&#127925;</code> <code>&#11088;</code>), scarf, antlers, chimney smoke.</figcaption></figure>
+          <figure class="shot"><img src="omp-exec/screenshots/qa_04_music_playing.png" alt="omp-exec music playing"><figcaption><b>4. Live Music Deck</b>Emerald bars, crisp <code>Pause</code> pill, <code>&#9834; E4</code>, 3 songs, 10 green checkmarks.</figcaption></figure>
+          <figure class="shot"><img src="omp-exec/screenshots/qa_05_mobile.png" alt="omp-exec mobile"><figcaption><b>5. Mobile (390&times;844)</b>Zero overflow (<code>390/390</code>), clean scene, <code>&#9834; Ready</code> reset, <code>We Wish You</code>.</figcaption></figure>
+        </div>
+      </div>
+
+      <!-- Run D -->
+      <div class="run-gallery" data-run="claude-exec">
+        <div class="run-gallery-head">
+          <h3>Run D &bull; Tier 2 Pure-Executor <code>claude-bare-exec</code> (9.4 / 10 &bull; 56m 29s raw / 68m 14s polished)</h3>
+          <a href="claude-bare-exec/index.html">Open card &rarr;</a>
+        </div>
+        <div class="gallery">
+          <figure class="shot"><img src="claude-bare-exec/screenshots/qa_01_envelope.png" alt="claude-bare-exec envelope"><figcaption><b>1. Envelope (1440&times;900)</b>Same 3-theme bar &amp; crisp crimson envelope, <b>0 px overlap</b>.</figcaption></figure>
+          <figure class="shot"><img src="claude-bare-exec/screenshots/qa_02_opened_card.png" alt="claude-bare-exec opened card"><figcaption><b>2. Opened Card</b>Aurora, hills, garlands, smoke puffs, <code>8.0/14.95/15.19</code> AAA contrast.</figcaption></figure>
+          <figure class="shot"><img src="claude-bare-exec/screenshots/qa_03_interacted.png" alt="claude-bare-exec interacted"><figcaption><b>3. Interacted Scene</b>All 3 gifts opened, scarf, collar bell; minor nit: arch overlaps flame.</figcaption></figure>
+          <figure class="shot"><img src="claude-bare-exec/screenshots/qa_04_music_playing.png" alt="claude-bare-exec music playing"><figcaption><b>4. Live Music Deck</b>Emerald-gold bars, crisp <code>Pause</code> pill, <code>&#9834; E4</code>, 10 green checkmarks.</figcaption></figure>
+          <figure class="shot"><img src="claude-bare-exec/screenshots/qa_05_mobile.png" alt="claude-bare-exec mobile"><figcaption><b>5. Mobile (390&times;844)</b>Zero overflow (<code>390/390</code>), 10/10 badges; nit: <code>&#9834; G3</code> lingers on stop.</figcaption></figure>
+        </div>
+      </div>
+
+      <!-- Run C -->
+      <div class="run-gallery" data-run="omp">
+        <div class="run-gallery-head">
+          <h3>Run C &bull; Tier 1 Coarse <code>omp</code> (9.3 / 10 &bull; 57m 05s)</h3>
+          <a href="omp/index.html">Open card &rarr;</a>
+        </div>
+        <div class="gallery">
+          <figure class="shot"><img src="omp/screenshots/qa_01_envelope.png" alt="omp T1 envelope"><figcaption><b>1. Envelope</b>Navy/ruby satin envelope, <b>0 px overlap</b>, a11y tips.</figcaption></figure>
+          <figure class="shot"><img src="omp/screenshots/qa_02_opened_card.png" alt="omp T1 opened"><figcaption><b>2. Opened Card</b>Full-bleed sky, crisp panels + 10-item checklist.</figcaption></figure>
+          <figure class="shot"><img src="omp/screenshots/qa_03_interacted.png" alt="omp T1 interacted"><figcaption><b>3. Interacted Scene</b>Teddy, music note &amp; star pop out cleanly.</figcaption></figure>
+          <figure class="shot"><img src="omp/screenshots/qa_04_music_playing.png" alt="omp T1 music"><figcaption><b>4. Live Audio</b>Gold bars, coral <code>Pause</code> pill, <code>75%</code> / <code>124 BPM</code>.</figcaption></figure>
+          <figure class="shot"><img src="omp/screenshots/qa_05_mobile.png" alt="omp T1 mobile"><figcaption><b>5. Mobile (390&times;844)</b>Zero overflow, stacked status row, clean scene.</figcaption></figure>
+        </div>
+      </div>
+
+      <!-- Run B -->
+      <div class="run-gallery" data-run="claude">
+        <div class="run-gallery-head">
+          <h3>Run B &bull; Tier 1 Coarse <code>claude --bare</code> (9.2 / 10 &bull; 52m 30s)</h3>
+          <a href="claude-bare/index.html">Open card &rarr;</a>
+        </div>
+        <div class="gallery">
+          <figure class="shot"><img src="claude-bare/screenshots/qa_01_envelope.png" alt="claude T1 envelope"><figcaption><b>1. Envelope</b>Crimson envelope, gold seal, <b>0 px overlap</b>.</figcaption></figure>
+          <figure class="shot"><img src="claude-bare/screenshots/qa_02_opened_card.png" alt="claude T1 opened"><figcaption><b>2. Opened Card</b>Full-bleed sky, anchored trunk, AAA ivory panels.</figcaption></figure>
+          <figure class="shot"><img src="claude-bare/screenshots/qa_03_interacted.png" alt="claude T1 interacted"><figcaption><b>3. Interacted Scene</b>All 3 lids opened, bursts, toast, <code>Alex &amp; Team</code>.</figcaption></figure>
+          <figure class="shot"><img src="claude-bare/screenshots/qa_04_music_playing.png" alt="claude T1 music"><figcaption><b>4. Live Audio</b>Blue-violet bars, crisp <code>Pause</code> pill, synced lyrics.</figcaption></figure>
+          <figure class="shot"><img src="claude-bare/screenshots/qa_05_mobile.png" alt="claude T1 mobile"><figcaption><b>5. Mobile (390&times;844)</b>Zero overflow, fixed lyric gap, <code>10/10</code> bar.</figcaption></figure>
+        </div>
+      </div>
+
+      <!-- Run A -->
+      <div class="run-gallery" data-run="baseline">
+        <div class="run-gallery-head">
+          <h3>Run A &bull; Tier 0 Baseline Autonomous (6.8 / 10 &bull; Untouched)</h3>
+          <a href="index.html">Open card &rarr;</a>
+        </div>
+        <div class="gallery">
+          <figure class="shot"><img src="screenshots/qa_01_envelope.png" alt="Baseline envelope"><figcaption><b>1. Envelope</b>Wax seal overlaps recipient text.</figcaption></figure>
+          <figure class="shot"><img src="screenshots/qa_02_opened_card.png" alt="Baseline opened"><figcaption><b>2. Opened Card</b>Severe white-on-cream contrast bug.</figcaption></figure>
+          <figure class="shot"><img src="screenshots/qa_03_interacted.png" alt="Baseline interacted"><figcaption><b>3. Interacted Scene</b>Inner gift emoji hidden behind box rect.</figcaption></figure>
+          <figure class="shot"><img src="screenshots/qa_04_music_playing.png" alt="Baseline music"><figcaption><b>4. Live Audio</b>Upfront scheduling overlapped on Stop/Pause.</figcaption></figure>
+          <figure class="shot"><img src="screenshots/qa_05_mobile.png" alt="Baseline mobile"><figcaption><b>5. Mobile (390&times;844)</b>Zero overflow; same contrast bug.</figcaption></figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- TIER 2 DEEP REVIEWS -->
     <section class="section section-light">
-      <h2>&#127925; Deep Audit: Runtime Web Audio &ldquo;Jingle Bells&rdquo;</h2>
+      <h2>&#128269; Tier-2 Pure-Executor Reviews &amp; Scorecards</h2>
       <div class="two-col">
         <div class="subcard">
-          <h3>&#9989; What Worked Well</h3>
+          <h3>&#9733; Run E &mdash; <code>omp-exec</code> (<code>9.7 / 10</code> &bull; Winner)</h3>
           <ul>
-            <li>100% offline Web Audio API &mdash; zero samples or external URLs.</li>
-            <li>Proper lazy <code>AudioContext</code> creation + <code>resume()</code> on click (autoplay compliant).</li>
-            <li>Click-free exponential ADSR gain ramps (<code>0.0001 &rarr; gain &rarr; 0.0001</code>).</li>
-            <li>3 distinct synth timbres: <b>Bell</b> (inharmonic partials <code>2.76&times;</code> / <code>5.4&times;</code>), <b>Piano</b> (triangle + 2nd harmonic), <b>Warm</b> (sine + fifth).</li>
-            <li>Correct <code>noteToFreq()</code> math, diatonic <code>thirdBelow()</code> harmony, and live <code>AnalyserNode</code> visualizer.</li>
+            <li><b>Fastest &amp; cleanest executor:</b> All 9 micro-steps passed in <b><code>41m 21s</code></b> (<code>8/9</code> first-try, <b><code>0</code> tool errors</b>, <b><code>0</code> HTTP 500s</b>, <b><code>0</code> truncations</b>), and <b>100% of Edge QA passed before any fix pass</b>.</li>
+            <li><b>Why it dominated:</b> Native <code>write</code> tool turned Steps 1, 3, 4, and 5 into surgical 3-turn <code>write &rarr; node test &rarr; done</code> runs (as fast as <b><code>1m 26s</code></b> for <code>snow-fx.js</code> and <b><code>1m 32s</code></b> for <code>scene.css</code>!).</li>
+            <li><b>Polished showpiece:</b> Visual-only SVG pass grew the village to <b>179 SVG elements</b> with dual aurora, moon craters, glowing cottage windows, visible orange/gold fire, chimney smoke, grounded 4-tier tree, garlands, scarf, collar bell, and 3 emoji gift reveals.</li>
+            <li><b>Only minor flaw:</b> Single-write SVG polish pass hit 1 auto-recovered OpenAI Responses stream-idle stall (<code>12m 04s</code>) because the full SVG exceeded 3.8K tokens in one call.</li>
           </ul>
         </div>
         <div class="subcard">
-          <h3>&#10060; Musical &amp; Engine Misses</h3>
+          <h3>Run D &mdash; <code>claude-bare-exec</code> (<code>9.4 / 10</code>)</h3>
           <ul>
-            <li><b>Garbled melody:</b> <code>CHORUS</code> has <b>53 notes / 55 beats</b> (real chorus is <b>26 notes / 32 beats</b>). Starts <code>E4-E4-E4(2)</code>, then invents <code>E-F-G</code>, <code>G-G-F-D-G-G</code>, and descending <code>E-D-C-D-G</code> phrases; <code>VERSE</code> (37 notes / 39 beats) is completely fabricated.</li>
-            <li><b>Overlapping audio bug:</b> <code>Player.schedule()</code> pre-schedules the entire song upfront without tracking oscillator nodes &mdash; Pause, Stop, Tempo, or Instrument switches leave the old song playing underneath.</li>
-            <li><b>Pause resets to 0%:</b> <code>pause()</code> delegates to <code>stop(true)</code>.</li>
-            <li><b>Square-wave &ldquo;sleigh bells&rdquo;:</b> Fires 3 high square-wave chirps on every note instead of rhythmic filtered noise bursts.</li>
+            <li><b>Strong execution on small steps:</b> Steps 1, 2, 3, 5, and 8 passed first-try in <code>1m 43s &ndash; 3m 19s</code>, and Step 5 hit <code>20.6 tok/s</code> avg (<code>23.19</code> peak in Step 6 retry; <b>77.6%</b> DFlash-2!).</li>
+            <li><b>Held back by tool friction:</b> Without a native file-write tool in <code>--bare</code> mode, it piped every new file through <code>Bash</code> (<b>7 tool errors</b>, quoting hiccups, <b>1 HTTP 500</b> on Step 7, <code>100</code> total turns vs <code>omp</code>&rsquo;s <code>52</code>).</li>
+            <li><b>Retry stubbing lesson:</b> Retries for Steps 6 &amp; 7 wrote minimal stubs just to satisfy the Node unit test, stripping UI bindings &amp; SVG scenery until Edge QA caught them and triggered a <code>10m 48s</code> polish pass.</li>
+            <li><b>Minor remaining nits:</b> Cottage hearth arch drew over the flame in the polish pass, and <code>#noteBadge</code> stayed on <code>&#9834; G3</code> after <code>stop()</code>.</li>
           </ul>
         </div>
       </div>
-    </section>
-
-    <!-- CODE BUGS -->
-    <section class="section section-light">
-      <h2>&#128027; Code &amp; Visual Bugs Catalog</h2>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Severity</th>
-              <th>Location</th>
-              <th>Finding</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><span class="badge b-err">High</span></td>
-              <td>CSS <code>.panel</code> inside <code>.card</code></td>
-              <td>Light text (<code>#e6eefc</code> / <code>--gold2</code>) on <code>rgba(255,255,255,.07)</code> placed inside the cream <code>.card</code> makes <i>Make it yours</i>, <i>How the music works</i>, and <i>Random surprise</i> nearly invisible.</td>
-            </tr>
-            <tr>
-              <td><span class="badge b-err">High</span></td>
-              <td><code>CHORUS</code> / <code>VERSE</code> (L553&ndash;570)</td>
-              <td>Symbolic melody hallucination &mdash; only the opening <code>E-E-E</code> and late <code>F-F-F-F-F-E-E-E</code> contour resemble <i>Jingle Bells</i>.</td>
-            </tr>
-            <tr>
-              <td><span class="badge b-warn">Medium</span></td>
-              <td><code>Player.schedule()</code> (L661&ndash;682)</td>
-              <td>Scheduled oscillators are never tracked or stopped on Stop/Pause/Tempo/Instrument change, causing layered audio overlap.</td>
-            </tr>
-            <tr>
-              <td><span class="badge b-warn">Medium</span></td>
-              <td><code>startSnow("sceneSnow")</code> (L387)</td>
-              <td>Initializes while <code>#cardView</code> is <code>display:none</code>, locking the canvas at blurry <code>300&times;200</code> inside a <code>918&times;558</code> scene until window resize.</td>
-            </tr>
-            <tr>
-              <td><span class="badge b-warn">Medium</span></td>
-              <td><code>pulseLights()</code> (L715)</td>
-              <td>Sets inline <code>style.opacity = "0.55"</code>/<code>"1"</code> on bulbs, overriding CSS twinkle animation permanently even after Stop.</td>
-            </tr>
-            <tr>
-              <td><span class="badge b-info">Low</span></td>
-              <td><code>updateCountdown()</code> (L525)</td>
-              <td><code>if (now &gt; target)</code> rolls over to 365 days on Christmas Day itself after 00:00 instead of showing <code>Today!</code>.</td>
-            </tr>
-            <tr>
-              <td><span class="badge b-info">Low</span></td>
-              <td><code>showToast()</code> / Keyboard / HiDPI</td>
-              <td>Envelope toasts are hidden inside <code>#cardView</code>; keyboard Enter bursts at hardcoded <code>(400,260)</code>; present inner emoji hides behind opaque box rect; canvases ignore <code>devicePixelRatio</code>.</td>
-            </tr>
-          </tbody>
-        </table>
+      <div class="score-bars">
+        <div class="sbar">
+          <div class="sbar-head"><span>Executor Speed &amp; First-Try Pass (Run E vs D)</span><span>9.8 vs 8.4</span></div>
+          <div class="sbar-track"><div class="sbar-fill" style="width:98%"></div></div>
+          <p><code>omp</code>: 41m 21s, 8/9 first-try, 0 errs, 0 500s. <code>claude</code>: 56m 29s, 7/9 first-try, 6 errs, 1 500.</p>
+        </div>
+        <div class="sbar">
+          <div class="sbar-head"><span>Storybook SVG Visual Craft (Run E vs D)</span><span>9.7 vs 9.1</span></div>
+          <div class="sbar-track"><div class="sbar-fill" style="width:97%"></div></div>
+          <p><code>omp-exec</code>: 179 elements, glowing cottage windows + visible fire. <code>claude-exec</code>: 135 elements, arch slightly hides flame.</p>
+        </div>
+        <div class="sbar">
+          <div class="sbar-head"><span>Musical &amp; Web Audio Fidelity (Both T2)</span><span>9.8 / 10</span></div>
+          <div class="sbar-track"><div class="sbar-fill" style="width:98%"></div></div>
+          <p>Both deliver 100% note-for-note <i>Jingle Bells</i> (V+C) + <i>We Wish You</i>, true Pause/Resume, 0 leaked nodes, 3 timbres.</p>
+        </div>
+        <div class="sbar">
+          <div class="sbar-head"><span>UI/UX Features &amp; Contrast (Both T2)</span><span>9.6 / 10</span></div>
+          <div class="sbar-track"><div class="sbar-fill" style="width:96%"></div></div>
+          <p>3 themes, URL-hash share links, 10-badge collectible grid, <code>8.0 / 14.95 / 15.19</code> AAA contrast, <code>390/390</code> mobile.</p>
+        </div>
+      </div>
+      <div class="callout">
+        <b>Actionable Conclusion — How to Get 9/9 First-Try in ~30&ndash;35 Minutes Locally:</b>
+        Pair <b><code>omp</code></b> (native <code>write</code> tool, <code>0</code> errors, 3-turn loops, <code>958 tok/s</code> prompt eval) with
+        <b>isolated pure-executor micro-steps</b> (&le; ~120 lines/file, full pseudocode, explicit IIFE, and a deterministic <code>node</code> test per step).
+        The <i>only</i> step that stalled on either harness was <code>svg-scene.js</code> (~145 lines of dense SVG coordinates). Split dense SVGs into
+        2 tiny modules (<code>svg-backdrop.js</code> + <code>svg-props.js</code>) and always run <b>one real headless browser + visual screenshot audit</b>
+        after unit tests pass — because unit tests alone didn&rsquo;t catch Run D&rsquo;s retry stubbing or double-bubbling click handler!
       </div>
     </section>
 
-    <!-- SCORECARD -->
+    <!-- PRESERVED TIER 1 & TIER 0 SUMMARIES -->
     <section class="section section-light">
-      <h2>&#127942; Honest Scorecard</h2>
-      <div class="score-bars">
-        <div class="sbar">
-          <div class="sbar-head"><span>Code Hygiene &amp; Accessibility</span><span>8.5 / 10</span></div>
-          <div class="sbar-track"><div class="sbar-fill" style="width:85%"></div></div>
-          <p>Clean single-file JS, 0 console errors, 0 external deps, solid ARIA labels, keyboard support, and <code>prefers-reduced-motion</code>.</p>
+      <h2>&#128220; Preserved Tier-0 &amp; Tier-1 Context (Runs A, B, C &amp; Hardware)</h2>
+      <div class="three-col">
+        <div class="subcard">
+          <h3>Run A &bull; Baseline (<code>6.8 / 10</code>)</h3>
+          <ul>
+            <li>Autonomous single-file <code>802 L</code> card.</li>
+            <li>Run 1 (32K, high): <code>59m 20s</code>, ATEM HTTP 500 at 32,767 tok.</li>
+            <li>Run 2 (64K, med): <code>63m 37s</code>, ~5m &times; 10 timeouts.</li>
+            <li>Run 3+3b (64K, low): <code>8m 37s</code> clean finish.</li>
+            <li>Bugs: white-on-cream contrast, garbled chorus, overlapping audio, 300&times;200 snow.</li>
+          </ul>
         </div>
-        <div class="sbar">
-          <div class="sbar-head"><span>RTX 5080 (16 GB) Feasibility</span><span>8.0 / 10</span></div>
-          <div class="sbar-track"><div class="sbar-fill" style="width:80%"></div></div>
-          <p>12&ndash;19 tok/s (bursts 25 tok/s) with DFlash-2 despite spilling 9&ndash;12/53 layers to RAM. Needs <code>num_ctx 65536</code>.</p>
+        <div class="subcard">
+          <h3>Run B &bull; T1 <code>claude --bare</code> (<code>9.2 / 10</code>)</h3>
+          <ul>
+            <li>4 coarse prompts + 2 fixes = <code>52m 30s</code> span (<code>49m 59s</code> model).</li>
+            <li>117 turns, 102 tools, 0 HTTP 500s, <code>15.19 tok/s</code> avg.</li>
+            <li>QA Pass 1 caught <code>const $</code> collision + <code>currentBeat</code> runaway.</li>
+            <li>Final: <code>7.99/14.94/15.19</code> contrast, 100% <i>Jingle Bells</i>, <code>390/390</code>.</li>
+          </ul>
         </div>
-        <div class="sbar">
-          <div class="sbar-head"><span>Agentic Tool Use &amp; Self-Repair</span><span>7.5 / 10</span></div>
-          <div class="sbar-track"><div class="sbar-fill" style="width:75%"></div></div>
-          <p>Pivoted around blocked Bash heredocs via <code>Edit</code>, ran <code>node --check</code>, and caught 2 real scheduler bugs on its own.</p>
+        <div class="subcard">
+          <h3>Run C &bull; T1 <code>omp</code> (<code>9.3 / 10</code>)</h3>
+          <ul>
+            <li>4 coarse prompts + 2 fixes = <code>57m 05s</code> span (+<code>1m 01s</code> smoke).</li>
+            <li>79 turns, 78 tools, 0 HTTP 500s, <code>31/31</code> zero-error sloppy edits.</li>
+            <li>Cleanest Pass-1 audio math (0 <code>RangeError</code>s) + 10-item checklist.</li>
+            <li>Final: <code>6.93/12.94/15.19</code> contrast, 100% <i>Jingle Bells</i>, <code>390/390</code>.</li>
+          </ul>
         </div>
-        <div class="sbar">
-          <div class="sbar-head"><span>Visual &amp; Responsive Craft</span><span>7.0 / 10</span></div>
-          <div class="sbar-track"><div class="sbar-fill" style="width:70%"></div></div>
-          <p>Charming holiday art, smooth envelope reveal, 0px mobile overflow &mdash; held back by the bottom-panel contrast bug.</p>
-        </div>
-        <div class="sbar">
-          <div class="sbar-head"><span>Web Audio Engineering</span><span>6.5 / 10</span></div>
-          <div class="sbar-track"><div class="sbar-fill" style="width:65%"></div></div>
-          <p>Good synth recipes, ADSR ramps, and live analyser &mdash; hurt by non-cancellable upfront scheduling &amp; fake Pause.</p>
-        </div>
-        <div class="sbar">
-          <div class="sbar-head"><span>Musical Accuracy (&ldquo;Jingle Bells&rdquo;)</span><span>3.0 / 10</span></div>
-          <div class="sbar-track"><div class="sbar-fill low" style="width:30%"></div></div>
-          <p>Starts <code>E-E-E</code> in C, then invents phrases across a 55-beat chorus and fabricated verse.</p>
-        </div>
+      </div>
+      <div class="table-wrap" style="margin-top:14px;">
+        <table>
+          <thead><tr><th>Hardware / Runtime</th><th>Details</th></tr></thead>
+          <tbody>
+            <tr><td><b>GPU &amp; Offload</b></td><td>NVIDIA GeForce RTX 5080 (<code>16,303 MiB</code> VRAM, CUDA 13.5). At <code>64K</code> context: <b>41/53</b> main layers + <b>6/6</b> DFlash-2 on GPU (<code>12,114 MiB</code> weights+KV+compute; KV only <code>715 MiB</code>).</td></tr>
+            <tr><td><b>Model &amp; Harnesses</b></td><td><code>muse-glimmer-1.5-64k</code> (19 GB: 14.61 GB Q4_K_S + 1.55 GB CLIP + 1.75 GB DFlash-2) via Ollama <code>v0.40.25</code>, <code>claude --bare</code> <code>v2.1.325</code>, and <code>omp</code> <code>v19.8.4</code>. Global configs untouched.</td></tr>
+          </tbody>
+        </table>
       </div>
     </section>
   </article>
 
   <footer>
-    Muse Glimmer 1.5 Local Meta-Test &bull; <a href="index.html">Open the untouched Christmas Card &rarr;</a> &bull; 100% offline &amp; self-contained
+    Muse Glimmer 1.5 Local 5-Run / 3-Tier Benchmark &bull;
+    <a href="index.html">T0 Baseline</a> &bull;
+    <a href="claude-bare/index.html">T1 claude --bare</a> &bull;
+    <a href="omp/index.html">T1 omp</a> &bull;
+    <a href="claude-bare-exec/index.html">T2 claude-bare-exec</a> &bull;
+    <a href="omp-exec/index.html">T2 omp-exec</a> &bull;
+    <a href="working-with-glimmer.md">working-with-glimmer.md</a><br>
+    100% offline &amp; self-contained &bull; Zero manual edits to any generated card file
   </footer>
 </div>
 
@@ -580,39 +868,52 @@ footer a{color:var(--gold2);}
 
 <script>
 "use strict";
-(function(){
+(function () {
   const cv = document.getElementById("snowCanvas");
-  if (!cv) return;
-  const ctx = cv.getContext("2d");
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let w = 0, h = 0, dpr = 1, flakes = [];
-  function resize(){
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-    w = window.innerWidth; h = window.innerHeight;
-    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    flakes = Array.from({length: 75}, () => ({
-      x: Math.random() * w, y: Math.random() * h,
-      r: 0.9 + Math.random() * 2.4, s: 0.35 + Math.random() * 0.95,
-      d: Math.random() * 1.1 - 0.55, p: Math.random() * Math.PI * 2
-    }));
+  if (cv) {
+    const ctx = cv.getContext("2d");
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let w = 0, h = 0, dpr = 1, flakes = [];
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = window.innerWidth; h = window.innerHeight;
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      flakes = Array.from({ length: 70 }, () => ({
+        x: Math.random() * w, y: Math.random() * h,
+        r: 0.9 + Math.random() * 2.1, s: 0.35 + Math.random() * 0.85,
+        d: Math.random() * 1.1 - 0.55, p: Math.random() * Math.PI * 2
+      }));
+    }
+    resize();
+    window.addEventListener("resize", resize);
+    if (!reduce) {
+      (function draw(t) {
+        requestAnimationFrame(draw);
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = "rgba(255,255,255,.65)";
+        for (const f of flakes) {
+          f.y += f.s; f.x += f.d + Math.sin(t / 1100 + f.p) * 0.25;
+          if (f.y > h + 5) { f.y = -5; f.x = Math.random() * w; }
+          if (f.x > w + 5) f.x = -5;
+          if (f.x < -5) f.x = w + 5;
+          ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
+        }
+      })(0);
+    }
   }
-  resize();
-  window.addEventListener("resize", resize);
-  if (!reduce) {
-    (function draw(t){
-      requestAnimationFrame(draw);
-      ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = "rgba(255,255,255,.72)";
-      for (const f of flakes) {
-        f.y += f.s; f.x += f.d + Math.sin(t / 1100 + f.p) * 0.25;
-        if (f.y > h + 5) { f.y = -5; f.x = Math.random() * w; }
-        if (f.x > w + 5) f.x = -5;
-        if (f.x < -5) f.x = w + 5;
-        ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
-      }
-    })(0);
-  }
+
+  const tabs = [...document.querySelectorAll(".tab-btn")];
+  const galleries = [...document.querySelectorAll(".run-gallery")];
+  tabs.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = btn.dataset.filter;
+      tabs.forEach((t) => t.setAttribute("aria-pressed", String(t === btn)));
+      galleries.forEach((g) => {
+        g.hidden = target !== "all" && g.dataset.run !== target;
+      });
+    });
+  });
 
   const lb = document.getElementById("lightbox");
   const lbImg = document.getElementById("lightboxImg");

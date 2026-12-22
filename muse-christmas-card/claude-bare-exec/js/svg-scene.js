@@ -1,0 +1,43 @@
+(function () {
+  function mountScene() {
+    var mount = document.getElementById("svgMount");
+    if (!mount) return;
+    var bulbs = "";
+    var bulbColors = ["#ff5b5b", "#ffd166", "#6be38a", "#4dabf7", "#ff9ff3"];
+    var positions = [[190,300],[225,320],[260,300],[295,320],[330,300],[365,320],[200,360],[240,380],[280,360],[320,380],[360,360],[195,410],[240,430],[285,410],[330,430],[370,410]];
+    positions.forEach(function (p, i) {
+      bulbs += '<circle class="bulb" cx="' + p[0] + '" cy="' + p[1] + '" r="7" fill="' + bulbColors[i % bulbColors.length] + '"/>';
+    });
+    var ornaments = "";
+    var ornPositions = [[210,335],[265,355],[320,335],[355,355],[225,395],[310,395]];
+    ornPositions.forEach(function (p, i) {
+      ornaments += '<circle class="ornament" cx="' + p[0] + '" cy="' + p[1] + '" r="9" fill="' + bulbColors[(i + 2) % bulbColors.length] + '" stroke="#fff3c4" stroke-width="2"/>';
+    });
+    mount.innerHTML =
+    '<svg id="holidayScene" viewBox="0 0 900 520" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Holiday village scene">' +
+      '<defs><linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#06142e"/><stop offset="1" stop-color="#1b4a7a"/></linearGradient><linearGradient id="auroraA" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#34d399" stop-opacity="0"/><stop offset="0.5" stop-color="#34d399" stop-opacity="0.55"/><stop offset="1" stop-color="#a78bfa" stop-opacity="0"/></linearGradient><radialGradient id="moonGlow"><stop offset="0" stop-color="#ffe08a" stop-opacity="0.6"/><stop offset="1" stop-color="#ffe08a" stop-opacity="0"/></radialGradient><radialGradient id="warmGlow"><stop offset="0" stop-color="#ffb347" stop-opacity="0.55"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient><linearGradient id="hillFar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe8ff"/><stop offset="1" stop-color="#9cc2e8"/></linearGradient><linearGradient id="hillNear" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dbeafe"/></linearGradient></defs>' +
+      '<rect width="900" height="520" fill="url(#skyG)"/>' +
+      '<path class="aurora-wave" d="M0 90 Q225 40 450 80 T900 60 L900 110 Q675 160 450 120 T0 140 Z" fill="url(#auroraA)" opacity="0.7"/>' +
+      '<path class="aurora-wave" d="M0 130 Q300 90 600 130 T900 110 L900 150 Q600 185 300 150 T0 170 Z" fill="url(#auroraA)" opacity="0.45"/>' +
+      '<g fill="#0d3b2e" opacity="0.85"><polygon points="30,340 55,260 80,340"/><polygon points="70,345 95,275 120,345"/><polygon points="640,340 665,265 690,340"/><polygon points="820,345 845,270 870,345"/><polygon points="580,350 600,285 620,350"/></g>' +
+      '<path d="M0 360 Q225 310 450 355 T900 350 L900 520 L0 520 Z" fill="url(#hillFar)"/>' +
+      '<path d="M0 420 Q225 375 450 415 T900 405 L900 520 L0 520 Z" fill="url(#hillNear)"/>' +
+      '<circle class="twinkle" cx="90" cy="70" r="3" fill="#ffe08a"/><circle class="twinkle" cx="150" cy="120" r="2.5" fill="#fff"/><circle class="twinkle" cx="720" cy="60" r="3" fill="#ffe08a"/><circle class="twinkle" cx="800" cy="130" r="2.5" fill="#fff"/><circle class="twinkle" cx="620" cy="90" r="2" fill="#ffe08a"/>' +
+      '<circle cx="790" cy="80" r="75" fill="url(#moonGlow)"/>' +
+      '<g id="moon" class="clickable" tabindex="0" role="button" aria-label="Moon"><circle cx="790" cy="80" r="42" fill="#ffe08a"/><circle cx="778" cy="70" r="8" fill="#e9c35a"/><circle cx="802" cy="92" r="6" fill="#e9c35a"/></g>' +
+      '<g id="tree" class="clickable" tabindex="0" role="button" aria-label="Spruce tree"><rect x="275" y="420" width="22" height="45" fill="#6b4226"/><polygon points="286,140 190,330 382,330" fill="#1e7a4c"/><polygon points="286,200 165,380 407,380" fill="#256f46"/><polygon points="286,270 140,450 432,450" fill="#1e7a4c"/>' +
+      '<g fill="none" stroke="#ffd166" stroke-width="3"><path class="garland" d="M195 330 Q286 375 377 330"/><path class="garland" d="M170 380 Q286 430 402 380"/><path class="garland" d="M145 430 Q286 480 427 430"/></g>' + bulbs + ornaments + '<text id="starTop" class="star-top" x="286" y="140" text-anchor="middle" font-size="44" fill="#ffe08a">\u2605</text></g>' +
+      '<g id="snowman" class="clickable" tabindex="0" role="button" aria-label="Snowman"><circle cx="120" cy="400" r="38" fill="#fff"/><circle cx="120" cy="335" r="28" fill="#fff"/><circle cx="120" cy="275" r="22" fill="#fff"/><circle cx="113" cy="270" r="3" fill="#222"/><circle cx="127" cy="270" r="3" fill="#222"/><polygon points="120,275 140,281 120,288" fill="#e67e22"/><circle cx="120" cy="330" r="4" fill="#e63946"/><circle cx="120" cy="345" r="4" fill="#e63946"/><circle cx="120" cy="360" r="4" fill="#e63946"/><path d="M98 292 Q120 305 142 292 L138 314 Q120 324 102 314 Z" fill="#e63946"/><path d="M102 312 Q120 322 138 312 L134 338 Q120 346 106 338 Z" fill="#ffd166"/><path d="M88 330 L55 310 M88 340 L58 345" stroke="#8b5a2b" stroke-width="4" stroke-linecap="round"/><path d="M152 330 L185 312 M152 340 L182 348" stroke="#8b5a2b" stroke-width="4" stroke-linecap="round"/><rect x="104" y="248" width="32" height="10" rx="4" fill="#222"/></g>' +
+      '<g id="reindeer" class="clickable" tabindex="0" role="button" aria-label="Reindeer"><rect x="470" y="360" width="110" height="45" rx="18" fill="#8b5a2b"/><circle cx="585" cy="345" r="24" fill="#a06a35"/><circle cx="594" cy="340" r="3.5" fill="#222"/><circle cx="592" cy="352" r="5" fill="#e63946"/><path d="M575 325 q-10 -30 -25 -35 M585 322 q0 -32 -12 -42 M595 322 q10 -28 22 -36" stroke="#6b4226" stroke-width="4" fill="none"/><rect x="485" y="400" width="10" height="38" fill="#6b4226"/><rect x="515" y="400" width="10" height="38" fill="#6b4226"/><rect x="550" y="400" width="10" height="38" fill="#6b4226"/><rect x="575" y="400" width="10" height="38" fill="#6b4226"/><path d="M470 365 q-18 8 -14 28" stroke="#8b5a2b" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M565 368 L565 392 Q565 400 557 400" fill="none" stroke="#c1121f" stroke-width="9"/><circle cx="557" cy="406" r="8" fill="#ffd166" stroke="#b8860b"/></g>' +
+      '<g id="fireplace" class="clickable" tabindex="0" role="button" aria-label="Cottage fireplace"><rect x="680" y="280" width="180" height="140" fill="#8b3a3a"/><polygon points="670,280 770,215 870,280" fill="#d4a64a"/><rect x="755" y="190" width="30" height="45" fill="#6b4226"/><circle class="chimney-smoke" cx="770" cy="175" r="10" fill="#ffffff" opacity="0.6"/><circle class="chimney-smoke" cx="775" cy="155" r="13" fill="#ffffff" opacity="0.5"/><rect x="725" y="345" width="90" height="75" fill="#4a2c14"/><rect x="730" y="350" width="80" height="65" fill="#1a1a1a"/><path class="flame" d="M770 405 Q755 375 770 355 Q785 375 770 405" fill="#ff9f1c"/><rect x="700" y="315" width="35" height="45" fill="#ffe08a"/><rect x="805" y="315" width="35" height="45" fill="#ffe08a"/><circle cx="770" cy="385" r="45" fill="url(#warmGlow)"/><path d="M715 345 Q770 310 825 345 L825 420 L715 420 Z" fill="#6b4226"/><path d="M715 345 Q770 310 825 345 L825 360 Q770 330 715 360 Z" fill="#9a8b7a"/><rect x="705" y="420" width="130" height="8" fill="#9a8b7a"/><g><path d="M700 360 l10 0 l-3 22 q-7 -4 -10 0 Z" fill="#c1121f"/><path d="M720 362 l10 0 l-3 22 q-7 -4 -10 0 Z" fill="#2a9d8f"/><path d="M815 360 l10 0 l-3 22 q-7 -4 -10 0 Z" fill="#4361ee"/></g></g>' +
+      '<g id="present1" class="present clickable" tabindex="0" role="button" aria-label="Red gift"><rect x="420" y="440" width="60" height="45" fill="#e63946"/><rect x="445" y="440" width="10" height="45" fill="#ffd166"/><text class="gift-surprise" x="450" y="435" text-anchor="middle">\u2728</text><rect class="lid" x="415" y="430" width="70" height="12" rx="3" fill="#c1121f"/></g>' +
+      '<g id="present2" class="present clickable" tabindex="0" role="button" aria-label="Blue gift"><rect x="495" y="445" width="55" height="40" fill="#4361ee"/><rect x="518" y="445" width="10" height="40" fill="#ffd166"/><text class="gift-surprise" x="522" y="440" text-anchor="middle">\u2b50</text><rect class="lid" x="490" y="436" width="65" height="11" rx="3" fill="#3a0ca3"/></g>' +
+      '<g id="present3" class="present clickable" tabindex="0" role="button" aria-label="Green gift"><rect x="565" y="442" width="58" height="43" fill="#2a9d8f"/><rect x="589" y="442" width="10" height="43" fill="#ffd166"/><text class="gift-surprise" x="594" y="437" text-anchor="middle">\u2665</text><rect class="lid" x="560" y="432" width="68" height="12" rx="3" fill="#1b6e5a"/></g>' +
+    '</svg>';
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", mountScene);
+  } else {
+    mountScene();
+  }
+})();

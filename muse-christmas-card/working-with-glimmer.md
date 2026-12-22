@@ -114,3 +114,77 @@ claude --bare --model muse-glimmer-1.5-64k --effort low
 2. **Hidden-element measurements:** Initializing a `<canvas>` (`getBoundingClientRect()`) while its parent is `display: none` locked it at `300×200`. *Resize canvases when revealing views, and account for `devicePixelRatio`.*
 3. **Exact domain/symbolic data (like sheet music):** For *"Jingle Bells"*, Glimmer got the key (`C`) and opening `E-E-E` right, then hallucinated a 55-beat chorus and fabricated verse. *If exact notes, formulas, or lookup tables matter, supply them in the prompt or ask for a verification test against known data.*
 4. **Stateful Web Audio cancellation:** Pre-scheduling an entire song upfront without tracking oscillator nodes caused Pause/Stop/Tempo changes to overlap old audio. *Ask for a real look-ahead scheduler (100–200ms window) and tracked active nodes that `.stop()` / `.disconnect()` cleanly.*
+
+---
+
+## 5. Orchestrated Mode & OMP (`omp` v19.8.4) Harness Notes
+
+Follow-up 3-way benchmark comparing autonomous `claude --bare` vs. orchestrated **modular 4-file** runs (exact specs, verbatim sheet music, headless Edge QA + visual screenshot audit, and 2 closed-loop fix passes) across **Claude Code CLI** (`claude --bare`) and **Oh My Pi** (`omp`). Full comparison and screenshots live in `review.html`.
+
+### Measured Start-to-Finish Results (RTX 5080 16 GB, `muse-glimmer-1.5-64k`, `low` effort/thinking)
+
+| Run | Start → Finish | Model Time | Turns / Tools | Faults (500 / trunc) | Decode Avg / Max | Score |
+| --- | --- | --- | --- | --- | --- | --- |
+| Baseline autonomous (`claude --bare`) | `2h 11m 34s` raw (`8m 37s` tuned finish) | — | 47 (Run 1–3b) | 1 HTTP 500 + 10 timeouts | 12–19 / `25.38 tok/s` | **6.8 / 10** |
+| Orchestrated `claude --bare` (`claude-bare/`) | **`52m 30s`** | `49m 59s` | 117 / 102 | **0 / 0** (84 reqs) | **`15.19`** / `22.65 tok/s` | **9.2 / 10** |
+| Orchestrated `omp` (`omp/`) | **`57m 05s`** *(+`1m 01s` smoke)* | `54m 17s` | **79** / **78** | **0 / 0** (79 reqs) | `13.02` / `20.58 tok/s` *(smoke `26.11`)* | **9.3 / 10** |
+
+### Tested Non-Interactive `omp` Launch Recipe (PowerShell 5.1)
+`omp` discovers Ollama natively — no `ANTHROPIC_BASE_URL` or API-key env vars required, and **never touch `~/.omp/agent/config.yml`**:
+
+```powershell
+omp `
+  --model ollama/muse-glimmer-1.5-64k:latest `
+  --thinking low `
+  --offline `
+  --no-judge --no-spotlight `
+  --no-extensions --no-skills --no-rules --no-context-files --no-lsp `
+  --no-title --no-session --no-pty `
+  --no-tools --tools read,edit,write,bash,grep,glob `
+  --auto-approve -p --mode json `
+  --max-time 1200 `
+  --cwd "D:\path\to\project" `
+  $prompt
+```
+
+### Key Harness Differences (`claude --bare` vs. `omp`)
+- **API protocol:** `claude --bare` calls Ollama's `POST /v1/messages` (Anthropic Messages API). `omp` calls `POST /v1/responses` (OpenAI Responses API).
+- **`omp` default `edit.mode = sloppy` works reliably:** All **31 / 31** `edit` calls in `omp` succeeded with zero parse or patch errors — no config overlay needed.
+- **Startup probes in `omp`:** On the first run, `omp` dispatched 7 small concurrent `POST /v1/responses` requests (~39s queued on the single GPU slot) before Turn 1; after that, real turns ran briskly with strong prompt-cache reuse (`cacheRead` up to `436K` in Task 2).
+- **Stream-idle stall in `omp`:** During Task 1 (`index.html`), `omp` hit one `OpenAI responses stream stalled while waiting for the next event` after `5m 10s` and auto-recovered cleanly with zero lost progress.
+- **Efficiency vs. speed trade-off:** `omp` used **32% fewer turns** (79 vs. 117) and **14% fewer decode tokens** (36.8K vs. 42.8K), while `claude --bare` had higher sustained decode throughput (`15.19` vs. `13.02 tok/s`, DFlash-2 `75.1%` vs. `69.4%`) and zero stream stalls.
+
+### New Cross-Harness Pitfalls to Put Directly in Your Prompts
+1. **Wrap every modular JS file in an IIFE:** In *both* `claude --bare` and `omp`, Glimmer independently declared top-level `const $ = (id) => document.getElementById(id);` in both `audio.js` and `scene.js`, throwing `SyntaxError: Identifier '$' has already been declared` when loaded via `<script defer>`. Always instruct: *"Wrap each JS file in `(function () { "use strict"; ... })();`."*
+2. **Track only scheduled source nodes (`onended`) in `activeNodes`:** Both runs initially inserted `GainNode` (and `omp` added `BiquadFilterNode`) into the `activeNodes` `Set`; neither node type fires `onended`, so counts never drop to `0` naturally. Ask to track only `AudioScheduledSourceNode` instances (with paired gain nodes cancelled via `WeakMap` or `{ src, gain }` entries).
+3. **Avoid `python3` in Windows verification hints:** Both runs tried calling `python3` on Windows (hitting the Microsoft Store alias, Exit 49) before falling back to `node`. Explicitly tell it to use `node` for quick JS/HTML checks.
+4. **Watch CSS flex/sizing quirks in visual QA:** On mobile (`390px`), `flex: 1 1 220px` inside a stacked column created a giant vertical gap in `claude-bare`, and circular `#playBtn` clipped `"Pause"` text in both runs. Always inspect desktop **and** mobile full-page screenshots after automated QA goes green.
+
+---
+
+## 6. Pure-Executor Step-by-Step Micro-Orchestration (Tier 2 Findings)
+
+To test Glimmer 1.5 strictly as a **pure executor (not a thinker/planner)**, we built an upgraded 9-file holiday card (3 themes, 2 exact carols — *Jingle Bells* + *We Wish You a Merry Christmas*, URL-hash share links, 10-badge discovery grid, chimney-smoke storybook SVG) using **9 isolated single-file micro-steps**. Each step received complete blueprints, exact CSS/SVG tokens, verbatim JS pseudocode, and a deterministic Node completion test (`test_step1.mjs`–`test_step9.mjs`).
+
+### 5-Run / 3-Tier Summary (RTX 5080 16 GB, `muse-glimmer-1.5-64k`, `low`)
+
+| Run | Tier | Harness | 9-Step / Build | Total Span | First-Try Tests | Turns / Tools / Err | 500s | Score |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| A (`index.html`) | T0 Autonomous | `claude --bare` | `2h 11m 34s` raw | `2h 11m 34s` | N/A | 47 / — / 11 faults | 1 | **6.8 / 10** |
+| B (`claude-bare/`) | T1 Coarse 4-file | `claude --bare` | `41m 09s` | `52m 30s` | N/A | 117 / 102 / 2 | 0 | **9.2 / 10** |
+| C (`omp/`) | T1 Coarse 4-file | `omp` | `46m 29s` | `57m 05s` | N/A | 79 / 78 / 2 | 0 | **9.3 / 10** |
+| D (`claude-bare-exec/`) | T2 Pure-Executor | `claude --bare` | `56m 29s` | `68m 14s` | 7 / 9 (77.8%) | 100 / 80 / 7 | 1 | **9.4 / 10** |
+| **E (`omp-exec/`)** | **T2 Pure-Executor** | **`omp`** | **`41m 21s`** | **`54m 14s`** | **8 / 9 (88.9%)** | **52 / 51 / 0** | **0** | **9.7 / 10** |
+
+### Why `omp` Flipped the Winner in Tier 2
+- **Native `write` tool vs. `Bash` fallback:** In `claude --bare`, Glimmer fell back to `Bash` for every new file creation (quoting errors, 7 tool errors, 1 HTTP 500, 100 turns). In `omp`, native `write` turned Steps 1, 3, 4, and 5 into surgical **3-turn loops (`write → node test → ALL PASS`)** in `1m 32s – 2m 24s` each (`0` errors, `0` HTTP 500s, **`958 tok/s`** weighted prompt eval!).
+- **100% first-pass functional QA:** `omp-exec` passed every single Edge QA check right out of the 9-step build (`41m 21s`) with zero functional fix pass needed — only an optional visual-only SVG polish pass (`12m 04s`) to match the full aurora/hills/cottage blueprint.
+
+### Pure-Executor Playbook (Copy This Workflow)
+1. **1 small isolated file per fresh session (`≤ ~120` lines):** Give exact filenames, DOM IDs, IIFE wrappers, and function-by-function pseudocode — eliminate design decisions completely.
+2. **Split dense inline SVGs into 2 tiny steps:** Step 7 (`svg-scene.js`, ~145 lines) was the *only* step that hit the single-write ceiling on *both* harnesses. Splitting backdrop + props into 2 ~70-line files should give **9/9 first-try in ~30–35 minutes** on `omp`.
+3. **Always run a deterministic `node` completion test inside the step:** Fast, zero-ambiguity feedback (`ALL PASS` / `FAIL:`) stops unnecessary refactoring and keeps turns at 3–4.
+4. **Never rely on unit tests alone:** When a retry rushes to pass a unit test, Glimmer can write a minimal stub (`claude-bare-exec` Steps 6–7 stripped UI/SVG details!). Always follow the suite with **live headless browser QA + full-page desktop & mobile screenshot inspection**.
+5. **Prefer `omp` for isolated multi-step executor queues** (especially on Windows — zero Bash heredoc quoting bugs, native `write` + `edit`, 48% fewer turns, 27% fewer decode tokens).
+
+

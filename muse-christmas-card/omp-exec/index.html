@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="midnight">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Winter Post • Holiday Card Studio</title>
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/scene.css">
+<link rel="stylesheet" href="css/studio.css">
+<script defer src="js/music-data.js"></script>
+<script defer src="js/audio-engine.js"></script>
+<script defer src="js/svg-scene.js"></script>
+<script defer src="js/snow-fx.js"></script>
+<script defer src="js/app.js"></script>
+</head>
+<body>
+<canvas id="snowCanvas" aria-hidden="true"></canvas>
+<div class="wrap">
+<header class="topbar">
+<div class="brand"><span class="flake" aria-hidden="true">&#10052;</span> Winter Post &bull; Holiday Studio</div>
+<div class="top-controls">
+<div id="themeSeg" class="theme-seg" role="group" aria-label="Color theme">
+<button type="button" data-theme="midnight" aria-pressed="true">Midnight</button>
+<button type="button" data-theme="alpine" aria-pressed="false">Alpine</button>
+<button type="button" data-theme="fireside" aria-pressed="false">Fireside</button>
+</div>
+<div id="countdownPill" class="pill">Loading countdown...</div>
+</div>
+</header>
+<section id="envelopeView" aria-label="Sealed holiday envelope">
+<p class="eyebrow">A Hand-Crafted Offline Holiday Card</p>
+<h1 class="hero-title">Merry <span class="accent-red">Christmas</span><br><span class="accent-gold">from our hearts to yours</span></h1>
+<p class="lead">Break the wax seal to open a twinkling storybook village, ten interactive surprises, and two classic carols synthesized live in your browser.</p>
+<div class="envelope-stage">
+<div id="envelope" class="envelope" role="button" tabindex="0" aria-label="Open holiday card">
+<div class="env-letter-peek" aria-hidden="true"><span>Merry Christmas!</span></div>
+<div class="env-flap" aria-hidden="true"></div>
+<div class="env-inner"><div id="envTo" class="env-to">For: Someone Wonderful</div><div id="envFrom" class="env-from">From: Winter Post</div></div>
+<button id="openSeal" class="seal" type="button" aria-label="Break wax seal and open card">&#10052;</button>
+</div>
+<p class="open-hint">Click the wax seal or press Enter to open</p>
+</div>
+</section>
+<main id="cardView" hidden>
+<article class="card">
+<header class="card-head">
+<p class="eyebrow">Season&rsquo;s Greetings &bull; Winter Post</p>
+<h1 id="greetingTitle">Merry Christmas, Someone Wonderful!</h1>
+<p id="greetingMsg">May your holidays glow with warm laughter, peaceful snow, and music that lingers long after the season fades.</p>
+<div id="signatureLine" class="signature">From: Winter Post</div>
+<div id="dateLine" class="date-line"></div>
+</header>
+<section class="scene-wrap" aria-label="Interactive winter scene">
+<div class="scene-stage">
+<div id="svgMount" class="svg-mount"></div>
+<canvas id="sceneSnow" aria-hidden="true"></canvas>
+<div id="sceneToast" class="toast" role="status" aria-live="polite"></div>
+<div id="sceneSoundPill" class="scene-sound-pill" aria-live="polite">Tap any glowing item to explore</div>
+</div>
+</section>
+<section id="musicPanel" class="music-panel" aria-label="Holiday music synthesizer">
+<h2>Live Web Audio Holiday Music Deck</h2>
+<div class="status-row"><span id="noteBadge" class="note-badge">&#9834; Ready</span><span id="lyricLine">Press play to hear classic holiday melodies synthesized live.</span><span id="timeReadout">0:00 / 0:00</span></div>
+<div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
+<div class="controls">
+<button id="playBtn" type="button">&#9654; Play</button>
+<button id="stopBtn" type="button">&#9632; Stop</button>
+<button id="muteBtn" type="button">Mute</button>
+<label for="volSlider">Volume</label><input id="volSlider" type="range" min="0" max="100" value="75"><span id="volVal">75%</span>
+<label for="tempoSlider">Tempo</label><input id="tempoSlider" type="range" min="72" max="180" value="124"><span id="tempoVal">124 BPM</span>
+</div>
+<div class="seg-row">
+<div id="instSeg" class="seg" role="group" aria-label="Instrument">
+<button type="button" data-inst="bell" aria-pressed="true">Celesta</button>
+<button type="button" data-inst="piano" aria-pressed="false">Piano</button>
+<button type="button" data-inst="warm" aria-pressed="false">Music Box</button>
+</div>
+<div id="songSeg" class="seg" role="group" aria-label="Song">
+<button type="button" data-song="chorus" aria-pressed="true">Jingle Chorus</button>
+<button type="button" data-song="full" aria-pressed="false">Full Jingle Bells</button>
+<button type="button" data-song="merry" aria-pressed="false">We Wish You</button>
+</div>
+<label><input id="loopChk" type="checkbox" checked> Loop</label>
+<label><input id="bellsChk" type="checkbox" checked> Sleigh bells</label>
+<label><input id="lightsChk" type="checkbox" checked> Light show</label>
+</div>
+<canvas id="visualizer" aria-hidden="true"></canvas>
+</section>
+<div class="studio-grid">
+<section class="studio-panel">
+<h2>Personalize &amp; Share</h2>
+<label>To <input id="toInput" type="text" value="Someone Wonderful"></label>
+<label>From <input id="fromInput" type="text" value="Winter Post"></label>
+<label>Holiday wish
+<select id="wishSelect">
+<option value="glow">May your holidays glow with warm laughter, peaceful snow, and music that lingers long after the season fades.</option>
+<option value="peace">Wishing you a peaceful, joyful Christmas filled with love, laughter, and sweet memories.</option>
+<option value="warmth">May warmth and kindness light every corner of your home this holiday season.</option>
+<option value="blessings">Sending you blessings, good cheer, and a Christmas as bright as the stars above.</option>
+</select>
+</label>
+<label>Snowfall
+<select id="snowSelect">
+<option value="gentle">Gentle</option>
+<option value="cozy" selected>Cozy</option>
+<option value="blizzard">Blizzard</option>
+</select>
+</label>
+<div class="panel-actions">
+<button id="resealBtn" type="button">Reseal Card</button>
+<button id="surpriseBtn" type="button">Surprise Me</button>
+<button id="resetGiftsBtn" type="button">Reset Gifts</button>
+<button id="shareBtn" type="button">Copy Share Link</button>
+</div>
+</section>
+<section class="studio-panel">
+<h2>10 Hidden Surprises</h2>
+<p class="guide-note">Click or tab + Enter on every glowing detail in the storybook village above to collect all ten badges.</p>
+<div id="discoveryGrid" class="discovery-grid">
+<span class="disc-badge" data-key="moon">Moon</span>
+<span class="disc-badge" data-key="star">Tree Star</span>
+<span class="disc-badge" data-key="tree">Spruce Tree</span>
+<span class="disc-badge" data-key="ornament">Baubles</span>
+<span class="disc-badge" data-key="snowman">Snowman</span>
+<span class="disc-badge" data-key="reindeer">Reindeer</span>
+<span class="disc-badge" data-key="fireplace">Cottage Fire</span>
+<span class="disc-badge" data-key="present-1">Red Gift</span>
+<span class="disc-badge" data-key="present-2">Blue Gift</span>
+<span class="disc-badge" data-key="present-3">Green Gift</span>
+</div>
+<p class="discovery-label"><span id="discoveryCount">0 / 10 surprises found</span></p>
+<div class="discovery-track"><div id="discoveryBar" class="discovery-fill"></div></div>
+</section>
+</div>
+</article>
+</main>
+<footer class="footer">Winter Post &bull; 100% offline &bull; Pure HTML/CSS/SVG/Web Audio API &bull; No downloads or external assets</footer>
+</div>
+</body>
+</html>

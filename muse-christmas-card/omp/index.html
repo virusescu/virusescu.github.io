@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark">
+<title>Winter Post • Festive Studio — Merry Christmas</title>
+<link rel="stylesheet" href="styles.css">
+<script defer src="audio.js"></script>
+<script defer src="scene.js"></script>
+</head>
+<body>
+<canvas id="snowCanvas" aria-hidden="true"></canvas>
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">❄</span> Winter Post <span class="brand-dot">•</span> Festive Studio</div>
+    <div id="countdownPill" class="pill" role="timer" aria-label="Countdown to Christmas">🎄 Christmas in —</div>
+  </header>
+
+  <section id="envelopeView" aria-label="Sealed Christmas envelope">
+    <p class="eyebrow">✦ A sealed wish, made with love ✦</p>
+    <h1 class="hero-title">Merry Christmas<br>from our hearts to yours</h1>
+    <p class="lead">Something warm is waiting inside — snow, music, and ten little surprises, all crafted to live entirely in your browser.</p>
+    <div class="envelope-stage">
+      <div id="envelope" class="envelope" role="button" tabindex="0" aria-label="Open Christmas card">
+        <div class="env-flap" aria-hidden="true"></div>
+        <div class="env-inner">
+          <div id="envTo" class="env-to">For: Someone Wonderful</div>
+          <div id="envFrom" class="env-from">From: Winter Post</div>
+        </div>
+        <button id="openSeal" class="seal" type="button" aria-label="Break wax seal and open card">&#10052;</button>
+      </div>
+      <p class="hint">Click the wax seal or press Enter to open</p>
+      <ul class="envelope-help">
+        <li>Keyboard: Tab to the seal, then press Enter or Space.</li>
+        <li>Screen reader: the envelope is labelled as a button.</li>
+        <li>No network needed — opening works fully offline.</li>
+      </ul>
+    </div>
+  </section>
+
+  <main id="cardView" hidden>
+    <article class="card">
+      <header class="card-head">
+        <p class="eyebrow">✦ Winter Post presents ✦</p>
+        <h1 id="greetingTitle">Merry Christmas, Someone Wonderful!</h1>
+        <p id="greetingMsg">May your season sparkle with quiet joy, warm cocoa, twinkling lights, and people who love you dearly.</p>
+        <div id="signatureLine">From: Winter Post</div>
+        <div id="dateLine"></div>
+      </header>
+
+      <div class="scene-wrap">
+        <canvas id="sceneSnow" aria-hidden="true"></canvas>
+        <div id="sceneToast" class="toast" role="status" aria-live="polite"></div>
+        <svg id="holidayScene" viewBox="0 0 880 500" role="img" aria-label="Interactive winter Christmas scene">
+          <defs>
+            <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#071733"/><stop offset=".55" stop-color="#122b55"/><stop offset="1" stop-color="#2b4a7d"/></linearGradient>
+            <linearGradient id="auroraA" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#39f5c8" stop-opacity="0"/><stop offset=".5" stop-color="#39f5c8" stop-opacity=".55"/><stop offset="1" stop-color="#7dd3fc" stop-opacity="0"/></linearGradient>
+            <linearGradient id="auroraB" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f0abfc" stop-opacity="0"/><stop offset=".5" stop-color="#f0abfc" stop-opacity=".4"/><stop offset="1" stop-color="#34d399" stop-opacity="0"/></linearGradient>
+            <radialGradient id="moonGlow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fef9c3" stop-opacity=".95"/><stop offset=".35" stop-color="#fde68a" stop-opacity=".45"/><stop offset="1" stop-color="#fde68a" stop-opacity="0"/></radialGradient>
+            <radialGradient id="hearthGlow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff9a3d" stop-opacity=".85"/><stop offset=".55" stop-color="#f97316" stop-opacity=".3"/><stop offset="1" stop-color="#f97316" stop-opacity="0"/></radialGradient>
+            <linearGradient id="hillFar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe4ff"/><stop offset="1" stop-color="#9db8dd"/></linearGradient>
+            <linearGradient id="hillNear" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#c7d9f2"/></linearGradient>
+            <linearGradient id="pine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f7d5b"/><stop offset="1" stop-color="#123f2e"/></linearGradient>
+            <linearGradient id="pineLight" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#46a97c"/><stop offset="1" stop-color="#1d5c42"/></linearGradient>
+            <radialGradient id="gold" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#fef3c7"/><stop offset=".45" stop-color="#f59e0b"/><stop offset="1" stop-color="#92400e"/></radialGradient>
+            <radialGradient id="redG" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#fecaca"/><stop offset=".45" stop-color="#ef4444"/><stop offset="1" stop-color="#7f1d1d"/></radialGradient>
+            <radialGradient id="blueG" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#dbeafe"/><stop offset=".45" stop-color="#3b82f6"/><stop offset="1" stop-color="#1e3a8a"/></radialGradient>
+            <linearGradient id="flameG" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#f97316"/><stop offset=".6" stop-color="#fbbf24"/><stop offset="1" stop-color="#fef08a"/></linearGradient>
+          </defs>
+          <rect width="880" height="500" fill="url(#sky)"/>
+          <g class="aurora" aria-hidden="true"><path d="M-20 110 Q180 30 380 95 T880 60 V0 H-20 Z" fill="url(#auroraA)"/><path d="M-20 160 Q240 90 460 150 T880 120 V90 Q500 150 280 110 T-20 150 Z" fill="url(#auroraB)"/></g>
+          <g class="stars" aria-hidden="true">
+            <circle class="twinkle" cx="60" cy="45" r="2.4"/><circle class="twinkle" cx="140" cy="85" r="1.8"/><polygon class="twinkle" points="210,38 213,47 222,50 213,53 210,62 207,53 198,50 207,47"/><circle class="twinkle" cx="300" cy="60" r="2"/><circle class="twinkle" cx="430" cy="35" r="1.6"/><polygon class="twinkle" points="510,55 513,64 522,67 513,70 510,79 507,70 498,67 507,64"/><circle class="twinkle" cx="600" cy="40" r="2.2"/><circle class="twinkle" cx="700" cy="80" r="1.7"/><circle class="twinkle" cx="810" cy="45" r="2"/><polygon class="twinkle" points="860,90 863,99 872,102 863,105 860,114 857,105 848,102 857,99"/>
+          </g>
+          <g id="moon" role="button" tabindex="0" class="clickable" data-surprise="moon" aria-label="Moon surprise">
+            <circle cx="735" cy="105" r="72" fill="url(#moonGlow)"/><circle cx="735" cy="105" r="34" fill="#fef9c3" stroke="#fde68a" stroke-width="2"/>
+            <circle cx="722" cy="95" r="7" fill="#e7d68a" opacity=".7"/><circle cx="750" cy="118" r="5" fill="#e7d68a" opacity=".7"/><circle cx="738" cy="88" r="3.5" fill="#e7d68a" opacity=".6"/>
+          </g>
+          <path d="M0 330 Q220 270 440 325 T880 315 V500 H0 Z" fill="url(#hillFar)" opacity=".9"/>
+          <g fill="#173f2e" aria-hidden="true"><path d="M70 332 l14-48 14 48zM95 336 l12-40 12 40zM300 330 l13-44 13 44zM560 328 l13-42 13 42zM610 330 l12-38 12 38zM820 330 l13-46 13 46z"/></g>
+          <path d="M0 380 Q240 325 480 372 T880 365 V500 H0 Z" fill="url(#hillNear)"/>
+          <g id="snowman" role="button" tabindex="0" class="clickable" data-surprise="snowman" aria-label="Snowman surprise">
+            <ellipse cx="118" cy="462" rx="52" ry="10" fill="#dbeafe" opacity=".7"/><circle cx="118" cy="425" r="34" fill="#fff" stroke="#cbd5e1"/><circle cx="118" cy="382" r="25" fill="#fff" stroke="#cbd5e1"/><circle cx="118" cy="348" r="19" fill="#fff" stroke="#cbd5e1"/>
+            <path d="M98 332 h40 v6 h-40zM103 332 v-20 h34 v20M99 312 h44 v6 h-44" fill="#1e293b"/><rect x="103" y="318" width="34" height="3" fill="#b45309"/>
+            <path d="M98 362 q20 10 40 0 l-3 14 q-17 8 -34 0z" fill="#dc2626"/><path d="M118 362 v18" stroke="#b91c1c" stroke-width="5"/>
+            <circle cx="112" cy="345" r="2.6" fill="#111827"/><circle cx="124" cy="345" r="2.6" fill="#111827"/><polygon points="118,348 133,351 118,354" fill="#ea580c"/>
+            <path d="M110 356 q8 6 16 0" stroke="#111827" fill="none" stroke-width="1.8"/><circle cx="118" cy="416" r="3.5" fill="#111827"/><circle cx="118" cy="435" r="3.5" fill="#111827"/><circle cx="118" cy="380" r="3" fill="#111827"/>
+            <path d="M88 420 l-30-16 M148 420 l28-20" stroke="#78350f" stroke-width="4" stroke-linecap="round"/>
+          </g>
+          <g id="reindeer" role="button" tabindex="0" class="clickable" data-surprise="reindeer" aria-label="Reindeer surprise">
+            <ellipse cx="225" cy="464" rx="48" ry="9" fill="#dbeafe" opacity=".7"/><ellipse cx="225" cy="432" rx="34" ry="25" fill="#b45309"/><circle cx="202" cy="405" r="21" fill="#c08452"/><circle cx="212" cy="398" r="4" fill="#f59e0b"/><circle cx="224" cy="398" r="4" fill="#f59e0b"/>
+            <path d="M196 390 q-14-22 -22-18 q10 8 6 16 q-8-4 -12 2 q10 2 12 10zM220 386 q6-22 18-20 q-6 10 -1 16 q8-2 10 6 q-10 0 -14 8z" fill="#92400e"/>
+            <circle cx="196" cy="404" r="2.6" fill="#111827"/><polygon points="216,407 234,412 216,416" fill="#111827"/><ellipse cx="232" cy="416" rx="8" ry="6" fill="#dc2626" class="nose"/>
+            <path d="M188 424 q20 12 40 0 l-4 14 q-16 8 -32 0z" fill="#dc2626"/><path d="M214 424 v16" stroke="#991b1b" stroke-width="5"/>
+            <rect x="198" y="452" width="8" height="14" rx="3" fill="#92400e"/><rect x="240" y="452" width="8" height="14" rx="3" fill="#92400e"/><path d="M258 430 q14 2 10-12" stroke="#92400e" stroke-width="5" fill="none" stroke-linecap="round"/>
+          </g>
+          <g id="fireplace" role="button" tabindex="0" class="clickable" data-surprise="fireplace" aria-label="Fireplace surprise">
+            <ellipse cx="795" cy="395" rx="82" ry="42" fill="url(#hearthGlow)"/>
+            <rect x="742" y="300" width="106" height="96" rx="8" fill="#7c2d12"/><rect x="742" y="300" width="106" height="14" fill="#92400e"/>
+            <rect x="788" y="258" width="26" height="46" fill="#57534e"/><rect x="784" y="252" width="34" height="10" fill="#44403c"/>
+            <rect x="766" y="322" width="62" height="56" rx="6" fill="#292524"/><rect x="756" y="312" width="82" height="10" rx="3" fill="#78716c"/>
+            <path class="flame" d="M790 366 q8-18 0-30 q10 10 6 20 q8-8 8 10 q0 14-14 14 q-14 0-14-14z" fill="url(#flameG)"/><path class="flame" d="M812 370 q6-13 0-22 q8 7 5 14 q6-5 6 8 q0 10-11 10z" fill="url(#flameG)" opacity=".9"/>
+            <g><path d="M764 314 v18 q7 8 14 0 v-18z" fill="#dc2626"/><path d="M800 314 v18 q7 8 14 0 v-18z" fill="#2563eb"/><path d="M778 314 v18 q7 8 14 0 v-18z" fill="#f59e0b"/></g>
+            <rect x="748" y="386" width="98" height="10" rx="4" fill="#44403c"/>
+          </g>
+          <g id="tree" role="button" tabindex="0" class="clickable" data-surprise="tree" aria-label="Christmas tree surprise">
+            <rect x="430" y="428" width="20" height="34" rx="4" fill="#78350f"/>
+            <path d="M440 130 L500 250 H380 Z" fill="url(#pineLight)"/><path d="M440 210 L520 350 H360 Z" fill="url(#pine)"/><path d="M440 310 L545 455 H335 Z" fill="url(#pineLight)"/>
+            <path d="M440 130 L500 250 H380 Z" fill="#fff" opacity=".12"/><path d="M440 310 L545 455 H335 Z" fill="#fff" opacity=".08"/>
+            <path d="M415 200 Q440 215 465 200 T515 235" fill="none" stroke="#f59e0b" stroke-width="3"/><path d="M390 300 Q440 320 490 300 T530 335" fill="none" stroke="#f59e0b" stroke-width="3"/><path d="M365 405 Q440 428 515 405 T540 435" fill="none" stroke="#f59e0b" stroke-width="3"/>
+            <g class="bulbs"><circle class="bulb" cx="430" cy="185" r="6" fill="#facc15"/><circle class="bulb" cx="455" cy="205" r="6" fill="#f87171"/><circle class="bulb" cx="410" cy="220" r="6" fill="#38bdf8"/><circle class="bulb" cx="485" cy="250" r="6" fill="#facc15"/><circle class="bulb" cx="400" cy="285" r="6" fill="#4ade80"/><circle class="bulb" cx="455" cy="305" r="6" fill="#f87171"/><circle class="bulb" cx="510" cy="320" r="6" fill="#38bdf8"/><circle class="bulb" cx="375" cy="370" r="6" fill="#facc15"/><circle class="bulb" cx="430" cy="390" r="6" fill="#4ade80"/><circle class="bulb" cx="495" cy="395" r="6" fill="#f87171"/><circle class="bulb" cx="535" cy="420" r="6" fill="#facc15"/><circle class="bulb" cx="355" cy="425" r="6" fill="#38bdf8"/><circle class="bulb" cx="415" cy="435" r="6" fill="#f87171"/><circle class="bulb" cx="475" cy="438" r="6" fill="#4ade80"/><circle class="bulb" cx="520" cy="445" r="6" fill="#facc15"/></g>
+            <g class="ornament clickable" data-surprise="ornament-1" role="button" tabindex="0" aria-label="Ornament 1"><path d="M405 250 v8" stroke="#d4d4d8"/><circle cx="405" cy="266" r="12" fill="url(#redG)"/><circle cx="400" cy="261" r="4" fill="#fff" opacity=".8"/></g>
+            <g class="ornament clickable" data-surprise="ornament-2" role="button" tabindex="0" aria-label="Ornament 2"><path d="M478 285 v8" stroke="#d4d4d8"/><circle cx="478" cy="301" r="12" fill="url(#blueG)"/><circle cx="473" cy="296" r="4" fill="#fff" opacity=".8"/></g>
+            <g class="ornament clickable" data-surprise="ornament-3" role="button" tabindex="0" aria-label="Ornament 3"><path d="M425 345 v8" stroke="#d4d4d8"/><circle cx="425" cy="361" r="12" fill="url(#gold)"/><circle cx="420" cy="356" r="4" fill="#fff" opacity=".8"/></g>
+            <g class="ornament clickable" data-surprise="ornament-4" role="button" tabindex="0" aria-label="Ornament 4"><path d="M500 370 v8" stroke="#d4d4d8"/><circle cx="500" cy="386" r="12" fill="url(#redG)"/><circle cx="495" cy="381" r="4" fill="#fff" opacity=".8"/></g>
+            <g class="ornament clickable" data-surprise="ornament-5" role="button" tabindex="0" aria-label="Ornament 5"><path d="M380 405 v8" stroke="#d4d4d8"/><circle cx="380" cy="421" r="12" fill="url(#blueG)"/><circle cx="375" cy="416" r="4" fill="#fff" opacity=".8"/></g>
+            <g class="ornament clickable" data-surprise="ornament-6" role="button" tabindex="0" aria-label="Ornament 6"><path d="M460 415 v8" stroke="#d4d4d8"/><circle cx="460" cy="431" r="12" fill="url(#gold)"/><circle cx="455" cy="426" r="4" fill="#fff" opacity=".8"/></g>
+            <g id="starTop" class="star-top clickable" data-surprise="star" role="button" tabindex="0" aria-label="Tree topper star"><polygon points="440,96 447,113 465,114 451,125 456,142 440,132 424,142 429,125 415,114 433,113" fill="url(#gold)" stroke="#fde68a" stroke-width="2"/></g>
+          </g>
+          <g id="present1" class="present clickable" data-surprise="present-1" role="button" tabindex="0" aria-label="Open present 1"><rect x="315" y="428" width="62" height="42" rx="5" fill="#dc2626"/><rect x="340" y="428" width="12" height="42" fill="#facc15"/><text class="gift-surprise" x="346" y="448" text-anchor="middle" font-size="24">🧸</text><g class="lid"><rect x="308" y="416" width="76" height="14" rx="5" fill="#991b1b"/><rect x="340" y="416" width="12" height="14" fill="#fde047"/></g></g>
+          <g id="present2" class="present clickable" data-surprise="present-2" role="button" tabindex="0" aria-label="Open present 2"><rect x="535" y="434" width="54" height="38" rx="5" fill="#2563eb"/><rect x="556" y="434" width="12" height="38" fill="#facc15"/><text class="gift-surprise" x="562" y="452" text-anchor="middle" font-size="22">🎵</text><g class="lid"><rect x="529" y="422" width="68" height="13" rx="5" fill="#1e40af"/><rect x="556" y="422" width="12" height="13" fill="#fde047"/></g></g>
+          <g id="present3" class="present clickable" data-surprise="present-3" role="button" tabindex="0" aria-label="Open present 3"><rect x="620" y="438" width="50" height="34" rx="5" fill="#059669"/><rect x="639" y="438" width="12" height="34" fill="#facc15"/><text class="gift-surprise" x="645" y="454" text-anchor="middle" font-size="21">⭐</text><g class="lid"><rect x="614" y="427" width="62" height="12" rx="5" fill="#047857"/><rect x="639" y="427" width="12" height="12" fill="#fde047"/></g></g>
+        </svg>
+        <div class="scene-hint" aria-hidden="true">✦ Tap the moon, tree, snowman, reindeer, hearth &amp; gifts ✦</div>
+      </div>
+      <section id="musicPanel" class="music-panel" aria-label="Jingle Bells synthesizer">
+        <h2>🎵 Jingle Bells — Live Web Audio Synthesizer</h2>
+        <div class="music-status"><span id="noteBadge" class="note-badge">&#9834; Ready</span><span id="lyricLine">Press play to hear classic Jingle Bells in C major.</span><span id="timeReadout">0:00 / 0:00</span></div>
+        <div class="progress-track" aria-hidden="true"><div id="progressFill" class="progress-fill"></div></div>
+        <div class="controls">
+          <button id="playBtn" type="button">▶ Play</button>
+          <button id="stopBtn" type="button">■ Stop</button>
+          <button id="muteBtn" type="button" aria-pressed="false">🔇 Mute</button>
+          <label>Volume <input id="volSlider" type="range" min="0" max="100" value="75"><span id="volVal">75</span></label>
+          <label>Tempo <input id="tempoSlider" type="range" min="72" max="180" value="124"><span id="tempoVal">124</span></label>
+        </div>
+        <div class="seg-row">
+          <span class="seg-label">Instrument</span>
+          <div id="instSeg" class="seg" role="group" aria-label="Instrument"><button type="button" data-inst="bell" aria-pressed="true">🔔 Bell</button><button type="button" data-inst="piano" aria-pressed="false">🎹 Piano</button><button type="button" data-inst="warm" aria-pressed="false">🎻 Warm</button></div>
+          <span class="seg-label">Song</span>
+          <div id="songSeg" class="seg" role="group" aria-label="Song length"><button type="button" data-song="chorus" aria-pressed="true">Chorus</button><button type="button" data-song="full" aria-pressed="false">Full 16 bars</button></div>
+        </div>
+        <div class="toggles">
+          <label><input id="loopChk" type="checkbox" checked> Loop</label>
+          <label><input id="bellsChk" type="checkbox" checked> Jingle bells</label>
+          <label><input id="lightsChk" type="checkbox" checked> Tree lights</label>
+        </div>
+        <canvas id="visualizer" aria-hidden="true"></canvas>
+        <p class="music-help">Tip: keyboard users can Tab to any clickable scene element and press Enter. The visualizer reflects the live analyser node — no recording leaves this page.</p>
+      </section>
+      <div class="studio-grid">
+        <section class="studio-panel" aria-labelledby="personalizeTitle">
+          <h2 id="personalizeTitle">✏️ Personalize This Card</h2>
+          <label>To <input id="toInput" type="text" value="Someone Wonderful"></label>
+          <label>From <input id="fromInput" type="text" value="Winter Post"></label>
+          <label>Favourite wish
+            <select id="wishSelect">
+              <option>May your season sparkle with quiet joy, warm cocoa, twinkling lights, and people who love you dearly.</option>
+              <option>Wishing you slow mornings, snowy walks, and every wish you whisper under the mistletoe.</option>
+              <option>May laughter fill your home, kindness fill your heart, and joy follow you all year long.</option>
+              <option>Here’s to cozy fireplaces, kind friends, and a Christmas as bright as the stars above.</option>
+            </select>
+          </label>
+          <label>Snowfall
+            <select id="snowSelect"><option value="gentle">Gentle drift</option><option value="cozy" selected>Cozy flurry</option><option value="blizzard">Blizzard</option></select>
+          </label>
+          <div class="studio-actions">
+            <button id="resealBtn" type="button">✉️ Reseal Card</button>
+            <button id="surpriseBtn" type="button">🎁 Surprise Me</button>
+            <button id="resetGiftsBtn" type="button">↺ Reset Gifts</button>
+          </div>
+        </section>
+        <section class="studio-panel" aria-labelledby="guideTitle">
+          <h2 id="guideTitle">📖 Card Craft &amp; Interactive Guide</h2>
+          <ul class="guide-list">
+            <li><strong>16-bar synthesis:</strong> Jingle Bells in C major is sequenced bar-by-bar (E–E–E, E–G–C–D–E, F–F–F–F–F–E–E–E, G–G–F–D–C) with a generated bass line and hat-like jingle shakers — no audio files, ever.</li>
+            <li><strong>Voices:</strong> bell uses inharmonic partials with a long decay, piano uses a fast-decaying harmonic stack, and warm uses detuned sawtooths through a low-pass filter.</li>
+            <li><strong>Discover:</strong> click or focus + Enter the moon, tree, topper star, each of the 6 ornaments, snowman, reindeer, fireplace, and 3 presents — every gift lifts its lid to reveal a surprise.</li>
+            <li><strong>Make it yours:</strong> edit To / From / wish / snowfall, then Reseal to preview the envelope again, or Surprise Me for a random wish and snowfall.</li>
+            <li><strong>Listen:</strong> try tempo, volume, instrument and song length; toggle the live lights so the tree dances with the melody.</li>
+          </ul>
+          <p class="discovery-line"><strong>Discovery checklist — 10 surprises:</strong></p>
+          <ul class="checklist">
+            <li>🌙 Moon</li>
+            <li>🎄 Christmas tree</li>
+            <li>⭐ Topper star</li>
+            <li>🔴 Ornaments 1–6</li>
+            <li>⛄ Snowman</li>
+            <li>🦌 Reindeer</li>
+            <li>🔥 Fireplace hearth</li>
+            <li>🎁 Present 1 — teddy</li>
+            <li>🎁 Present 2 — music</li>
+            <li>🎁 Present 3 — star</li>
+          </ul>
+          <p class="discovery-line"><span id="discoveryCount">0 / 10 surprises found</span></p>
+          <div class="discovery-track" aria-hidden="true"><div id="discoveryBar" class="discovery-fill"></div></div>
+        </section>
+      </div>
+    </article>
+  </main>
+  <footer class="footer">
+    <p>❄ Winter Post • Festive Studio — 100% offline: every note is synthesized live with the Web Audio API.</p>
+    <p>No downloads, no trackers, no external fonts, images, or audio files.</p>
+    <p>Made for someone wonderful. Merry Christmas! ❄</p>
+  </footer>
+</div>
+<noscript><p style="text-align:center;padding:1rem">Winter Post needs JavaScript for the snowfall, scene surprises, and Web Audio synthesizer — but the greeting above is yours to read offline, always.</p></noscript>
+</body>
+</html>
