@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SheetJoint 3D — Modular Organizer Builder</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%23090d16'/><path d='M16 46V22l16-10 16 10v24L32 56 16 46z' fill='none' stroke='%2322d3ee' stroke-width='4'/><path d='M16 22l16 10 16-10M32 32v24' fill='none' stroke='%23f59e0b' stroke-width='4'/></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/app.css" />
+
+  <!-- Three.js 0.170.0 Import Map (matching 3d/index.html) -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Top Studio Header -->
+  <header id="top-bar">
+    <div class="top-left">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>SheetJoint</span>
+        <span class="brand-sub">3D</span>
+      </div>
+      <input id="project-name" type="text" value="A4 Desk Caddy" aria-label="Project Name" />
+    </div>
+
+    <div class="top-center">
+      <button type="button" id="btn-templates" class="btn-top">Templates</button>
+      <button type="button" id="btn-add-panel" class="btn-top" title="Shortcut: A">+ Snap Panel</button>
+      <span class="divider-v"></span>
+      <button type="button" id="btn-undo" class="btn-top" title="Undo (Ctrl+Z)">↶</button>
+      <button type="button" id="btn-redo" class="btn-top" title="Redo (Ctrl+Y)">↷</button>
+    </div>
+
+    <div class="top-right">
+      <button type="button" id="btn-fit-test" class="btn-top" title="Download tiny 2g calibration gauge">Fit Test .STL</button>
+      <span class="divider-v"></span>
+      <button type="button" id="btn-save-json" class="btn-top" title="Save project JSON">Save .JSON</button>
+      <button type="button" id="btn-load-json" class="btn-top" title="Open project JSON">Load</button>
+      <input id="file-json-input" type="file" accept=".json,application/json" hidden />
+      <button type="button" id="btn-share" class="btn-top" title="Copy compressed share URL">Share</button>
+      <button type="button" id="btn-print-pack" class="btn-primary">Print Pack (.ZIP)</button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div id="app-shell">
+    <div id="viewport-wrap">
+      <div id="viewport">
+        <!-- Floating View HUD -->
+        <div id="view-hud">
+          <div class="hud-group" role="group" aria-label="Camera views">
+            <button type="button" class="hud-btn" data-cam="iso">Iso</button>
+            <button type="button" class="hud-btn" data-cam="front">Front</button>
+            <button type="button" class="hud-btn" data-cam="top">Top</button>
+            <button type="button" class="hud-btn" data-cam="side">Side</button>
+            <button type="button" class="hud-btn" data-cam="fit" title="Shortcut: F">Fit</button>
+          </div>
+          <label class="hud-explode" title="Shortcut: E">
+            <span>Explode</span>
+            <input id="explode-slider" type="range" min="0" max="100" step="1" value="0" />
+            <em id="explode-val">0%</em>
+          </label>
+          <div class="hud-group">
+            <button type="button" id="btn-dims" class="hud-btn active">Dims</button>
+            <button type="button" id="btn-badges" class="hud-btn active">Badges</button>
+            <button type="button" id="btn-xray" class="hud-btn">X-Ray</button>
+          </div>
+          <div id="filament-swatches" aria-label="Joint filament preview color"></div>
+        </div>
+
+        <!-- Floating Snap Panel Mode Bar -->
+        <div id="snap-bar" class="hidden">
+          <span>Click a ghost slot to snap panel:</span>
+          <select id="snap-role">
+            <option value="auto">Auto (All Slots)</option>
+            <option value="wall">Perimeter Walls</option>
+            <option value="divider">Vertical Dividers</option>
+            <option value="shelf">Shelves</option>
+          </select>
+          <label class="snap-tilt-wrap">
+            <span>Tilt</span>
+            <input id="snap-tilt" type="range" min="-45" max="45" step="5" value="0" />
+            <span id="snap-tilt-val" class="mono">0°</span>
+          </label>
+          <button type="button" id="btn-snap-done" class="btn-mini">Done (Esc)</button>
+        </div>
+
+        <!-- Collision Warning Banner -->
+        <div id="warning-banner" class="hidden"></div>
+      </div>
+
+      <!-- Bottom Collapsible Workshop Drawer -->
+      <section id="workshop-drawer" aria-label="Workshop BOM and Cut Guide">
+        <div id="drawer-header">
+          <div class="drawer-tabs">
+            <button type="button" class="drawer-tab active" data-tab="bom">BOM</button>
+            <button type="button" class="drawer-tab" data-tab="cut">Cut Guide</button>
+            <button type="button" class="drawer-tab" data-tab="export">Export</button>
+          </div>
+          <div id="drawer-summary"></div>
+          <button type="button" id="btn-toggle-drawer" title="Toggle workshop drawer">▾</button>
+        </div>
+        <div id="drawer-body"></div>
+      </section>
+    </div>
+
+    <!-- Right Inspector Sidebar -->
+    <aside id="inspector" aria-label="Inspector">
+      <button type="button" id="btn-toggle-inspector" title="Toggle inspector">›</button>
+      <div class="inspector-tabs">
+        <button type="button" class="inspector-tab active" data-tab="selection">Inspect</button>
+        <button type="button" class="inspector-tab" data-tab="defaults">Joints</button>
+        <button type="button" class="inspector-tab" data-tab="library">Library</button>
+      </div>
+      <div id="inspector-body"></div>
+    </aside>
+  </div>
+
+  <!-- Parametric Template Modal -->
+  <div id="template-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tpl-modal-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="tpl-modal-title">Starter Organizer Templates</h2>
+        <button type="button" id="btn-close-modal" class="btn-mini">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="template-grid" class="tpl-grid"></div>
+        <div id="template-params" class="tpl-params"></div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-sec" onclick="document.getElementById('btn-close-modal').click()">Cancel</button>
+        <button type="button" id="btn-apply-template" class="btn-primary">Generate Organizer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Drag & Drop JSON Overlay -->
+  <div id="drop-overlay" class="hidden">
+    <div class="drop-box">
+      <strong>Drop Organizer .JSON Project</strong>
+      <span>Loads 100% locally in your browser</span>
+    </div>
+  </div>
+
+  <!-- Toast Host -->
+  <div id="toast-host"></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
