@@ -342,31 +342,68 @@ export function solveAssembly(project) {
           const isBottomCorner = sy > 0 && approxEq(h.bounds.minY, globalMinY, 6);
           const isTopCorner = sy < 0 && approxEq(h.bounds.maxY, globalMaxY, 6);
 
+          let basis;
+          let slotA;
+          let slotB;
+          if (sy > 0) {
+            if (sx > 0 && sz > 0) {
+              basis = basisFromAxes([1, 0, 0], [0, 1, 0], [0, 0, 1]);
+              slotA = xw; slotB = zw;
+            } else if (sx > 0 && sz < 0) {
+              basis = basisFromAxes([0, 0, -1], [0, 1, 0], [1, 0, 0]);
+              slotA = zw; slotB = xw;
+            } else if (sx < 0 && sz < 0) {
+              basis = basisFromAxes([-1, 0, 0], [0, 1, 0], [0, 0, -1]);
+              slotA = xw; slotB = zw;
+            } else {
+              basis = basisFromAxes([0, 0, 1], [0, 1, 0], [-1, 0, 0]);
+              slotA = zw; slotB = xw;
+            }
+          } else {
+            if (sx > 0 && sz > 0) {
+              basis = basisFromAxes([0, 0, 1], [0, -1, 0], [1, 0, 0]);
+              slotA = zw; slotB = xw;
+            } else if (sx > 0 && sz < 0) {
+              basis = basisFromAxes([1, 0, 0], [0, -1, 0], [0, 0, -1]);
+              slotA = xw; slotB = zw;
+            } else if (sx < 0 && sz < 0) {
+              basis = basisFromAxes([0, 0, -1], [0, -1, 0], [-1, 0, 0]);
+              slotA = zw; slotB = xw;
+            } else {
+              basis = basisFromAxes([-1, 0, 0], [0, -1, 0], [0, 0, 1]);
+              slotA = xw; slotB = zw;
+            }
+          }
+
+          const stackRole = stackableCorners
+            ? (isBottomCorner ? 'bottom-recess' : isTopCorner ? 'top-pin' : 'none')
+            : 'none';
+
           const geomParams = {
             slotDepthMm: D,
             wallThicknessMm: w,
-            tX: round2(xw.thicknessMm),
-            cX: round2(xw.clearanceMm),
+            tA: round2(slotA.thicknessMm),
+            cA: round2(slotA.clearanceMm),
             tY: round2(h.thicknessMm),
             cY: round2(h.clearanceMm),
-            tZ: round2(zw.thicknessMm),
-            cZ: round2(zw.clearanceMm),
-            sx, sy, sz,
+            tB: round2(slotB.thicknessMm),
+            cB: round2(slotB.clearanceMm),
             stackableCorners,
             isBottomCorner,
-            isTopCorner
+            isTopCorner,
+            stackRole
           };
 
           pushJoint(
             'Corner3Way',
             [xEdge, yRef, zEdge],
-            IDENTITY_BASIS,
+            basis,
             geomParams,
             [h.id, xw.id, zw.id],
             {
               reason: isBottomCorner && stackableCorners ? 'stackable-foot' : isTopCorner && stackableCorners ? 'stackable-top' : 'corner',
               explodeDir: [-sx * 1.1, -sy * 1.0, -sz * 1.1],
-              description: `${round1(xw.thicknessMm)}/${round1(h.thicknessMm)}/${round1(zw.thicknessMm)}mm`
+              description: `${round1(slotA.thicknessMm)}/${round1(h.thicknessMm)}/${round1(slotB.thicknessMm)}mm`
             }
           );
 
@@ -402,6 +439,10 @@ export function solveAssembly(project) {
             if (!approxEq(sy > 0 ? dv.bounds.minY : dv.bounds.maxY, yRef, tol)) continue;
             if (!approxEq(sz > 0 ? dv.bounds.minZ : dv.bounds.maxZ, zEdge, tol)) continue;
 
+            const basis = sy > 0
+              ? (sz > 0 ? basisFromAxes([1, 0, 0], [0, 1, 0], [0, 0, 1]) : basisFromAxes([-1, 0, 0], [0, 1, 0], [0, 0, -1]))
+              : (sz > 0 ? basisFromAxes([-1, 0, 0], [0, -1, 0], [0, 0, 1]) : basisFromAxes([1, 0, 0], [0, -1, 0], [0, 0, -1]));
+
             const geomParams = {
               slotDepthMm: D,
               wallThicknessMm: w,
@@ -411,15 +452,13 @@ export function solveAssembly(project) {
               tW: round2(zw.thicknessMm),
               cW: round2(zw.clearanceMm),
               tD: round2(dv.thicknessMm),
-              cD: round2(dv.clearanceMm),
-              sx: 1, sy, sz,
-              rotAroundY90: false
+              cD: round2(dv.clearanceMm)
             };
 
             pushJoint(
               'EdgeT3Way',
               [dv.center[0], yRef, zEdge],
-              IDENTITY_BASIS,
+              basis,
               geomParams,
               [h.id, zw.id, dv.id],
               {
@@ -453,8 +492,10 @@ export function solveAssembly(project) {
             if (!approxEq(sy > 0 ? dv.bounds.minY : dv.bounds.maxY, yRef, tol)) continue;
             if (!approxEq(sx > 0 ? dv.bounds.minX : dv.bounds.maxX, xEdge, tol)) continue;
 
-            // Canonical EdgeT3Way rotated +90° around Y: (x, y, z) -> (z, y, -x)
-            // After rotY(+90), canonical Z becomes world -X, so canonical sz = -sx!
+            const basis = sy > 0
+              ? (sx > 0 ? basisFromAxes([0, 0, -1], [0, 1, 0], [1, 0, 0]) : basisFromAxes([0, 0, 1], [0, 1, 0], [-1, 0, 0]))
+              : (sx > 0 ? basisFromAxes([0, 0, 1], [0, -1, 0], [1, 0, 0]) : basisFromAxes([0, 0, -1], [0, -1, 0], [-1, 0, 0]));
+
             const geomParams = {
               slotDepthMm: D,
               wallThicknessMm: w,
@@ -464,15 +505,13 @@ export function solveAssembly(project) {
               tW: round2(xw.thicknessMm),
               cW: round2(xw.clearanceMm),
               tD: round2(dv.thicknessMm),
-              cD: round2(dv.clearanceMm),
-              sx: 1, sy, sz: -sx,
-              rotAroundY90: true
+              cD: round2(dv.clearanceMm)
             };
 
             pushJoint(
               'EdgeT3Way',
               [xEdge, yRef, dv.center[2]],
-              IDENTITY_BASIS,
+              basis,
               geomParams,
               [h.id, xw.id, dv.id],
               {
@@ -614,12 +653,8 @@ export function solveAssembly(project) {
             // Canonical EdgeSaddle:
             //   host wall normal X (slot [-tH, 0]), open edge at z=0, host wall extends +Z, lug extends +X, grip along Y.
             // Map to Top Rim of XY Wall (normal Z, open edge at y=yTop, wall extends -Y, lug extends sz*Z, grip along X):
-            const basis = sz > 0
-              ? basisFromAxes([0, 0, 1], [1, 0, 0], [0, -1, 0]) // det: (0,0,1)x(1,0,0)=(0,1,0)... wait! (0,0,1)x(1,0,0) = (0,+1,0), so use [-1,0,0] for Y!
-              : basisFromAxes([0, 0, -1], [1, 0, 0], [0, -1, 0]);
-            // Verify det cleanly:
-            // sz > 0: X'=(0,0,1), Y'=(-1,0,0), Z'=(0,-1,0) => X'×Y' = (0,0,1)×(-1,0,0) = (0,-1,0) = Z'! det +1!
-            // sz < 0: X'=(0,0,-1), Y'=(1,0,0), Z'=(0,-1,0) => X'×Y' = (0,0,-1)×(1,0,0) = (0,-1,0) = Z'! det +1!
+            // sz > 0: X'=(0,0,1), Y'=(-1,0,0), Z'=(0,-1,0) => X'×Y' = (0,-1,0) = Z'! det +1!
+            // sz < 0: X'=(0,0,-1), Y'=(1,0,0), Z'=(0,-1,0) => X'×Y' = (0,-1,0) = Z'! det +1!
             const rimBasis = sz > 0
               ? basisFromAxes([0, 0, 1], [-1, 0, 0], [0, -1, 0])
               : basisFromAxes([0, 0, -1], [1, 0, 0], [0, -1, 0]);
@@ -743,9 +778,22 @@ export function solveAssembly(project) {
         //   Back + Right (sx=-1, isFront=false): side='RH', effTilt=+tilt, rotY=0
         //   Front + Left (sx=+1, isFront=true):  side='RH', effTilt=-tilt, rotY=180
         //   Front + Right(sx=-1, isFront=true):  side='LH', effTilt=-tilt, rotY=180
-        const side = ed.isFront ? (sx > 0 ? 'RH' : 'LH') : (sx > 0 ? 'LH' : 'RH');
-        const effTilt = ed.isFront ? -tilt : tilt;
-        const basis = rotBasisY(ed.isFront ? 180 : 0);
+        // When tilt === 0, always use canonical 'LH' + det=+1 180° rotation so flat shelves share 1 SKU!
+        let side;
+        let effTilt;
+        let basis;
+        if (Math.abs(tilt) <= 0.05) {
+          side = 'LH';
+          effTilt = 0;
+          if (!ed.isFront && sx > 0) basis = IDENTITY_BASIS;
+          else if (!ed.isFront && sx < 0) basis = basisFromAxes([-1, 0, 0], [0, -1, 0], [0, 0, 1]);
+          else if (ed.isFront && sx > 0) basis = basisFromAxes([1, 0, 0], [0, -1, 0], [0, 0, -1]);
+          else basis = rotBasisY(180);
+        } else {
+          side = ed.isFront ? (sx > 0 ? 'RH' : 'LH') : (sx > 0 ? 'LH' : 'RH');
+          effTilt = ed.isFront ? -tilt : tilt;
+          basis = rotBasisY(ed.isFront ? 180 : 0);
+        }
 
         if (joinedCorner) {
           const zw = joinedCorner.xyPanel;
@@ -826,23 +874,21 @@ export function solveAssembly(project) {
     const len = e.maxY - e.minY;
     if (len < 20) continue;
 
-    // Canonical Corner2Way: spine along Z, A at x=[-w-tA, -w] (+Y), B at y=[-w-tB, -w] (+X).
-    // Map canonical (X, Y, Z) -> world (sx*X, spine*Y, sz*Z):
-    //   Wait! Use world axes explicitly:
-    //   panelA (YZ wall) at x = e.xEdge - sx*(w + tX/2) -> canonical xAxis = sx * X
-    //   panelB (XY wall) at z = e.zEdge - sz*(w + tZ/2) -> canonical yAxis = sz * Z
-    //   spine along Y -> canonical zAxis = (0, sx*sz, 0) to keep det +1!
-    const basis = basisFromAxes([e.sx, 0, 0], [0, 0, e.sz], [0, -e.sx * e.sz, 0]);
-    // Verify det: (sx,0,0) × (0,0,sz) = (0, -sx*sz, 0)! YES det +1!
+    const swap = xw.thicknessMm < zw.thicknessMm || (xw.thicknessMm === zw.thicknessMm && xw.clearanceMm < zw.clearanceMm);
+    const slotA = swap ? zw : xw;
+    const slotB = swap ? xw : zw;
+    const basis = swap
+      ? basisFromAxes([0, 0, e.sz], [e.sx, 0, 0], [0, e.sx * e.sz, 0])
+      : basisFromAxes([e.sx, 0, 0], [0, 0, e.sz], [0, -e.sx * e.sz, 0]);
 
     const geomParams = {
       slotDepthMm: D,
       wallThicknessMm: w,
       clipLengthMm: L,
-      tA: round2(xw.thicknessMm),
-      cA: round2(xw.clearanceMm),
-      tB: round2(zw.thicknessMm),
-      cB: round2(zw.clearanceMm)
+      tA: round2(slotA.thicknessMm),
+      cA: round2(slotA.clearanceMm),
+      tB: round2(slotB.thicknessMm),
+      cB: round2(slotB.clearanceMm)
     };
 
     const topY = e.maxY - L / 2;
@@ -893,18 +939,20 @@ export function solveAssembly(project) {
           const len = xMax - xMin;
           if (len < 20) continue;
 
-          // panelA (XY wall) at z = zEdge - sz*(w + tZ/2) -> canonical xAxis = sz*Z
-          // panelB (XZ floor) at y = yRef - sy*(w + tY/2) -> canonical yAxis = sy*Y
-          // spine along X -> zAxis = xAxis × yAxis = (0,0,sz)×(0,sy,0) = (-sy*sz, 0, 0)
-          const basis = basisFromAxes([0, 0, sz], [0, sy, 0], [-sy * sz, 0, 0]);
+          const swap = zw.thicknessMm < h.thicknessMm || (zw.thicknessMm === h.thicknessMm && zw.clearanceMm < h.clearanceMm);
+          const slotA = swap ? h : zw;
+          const slotB = swap ? zw : h;
+          const basis = swap
+            ? basisFromAxes([0, sy, 0], [0, 0, sz], [sy * sz, 0, 0])
+            : basisFromAxes([0, 0, sz], [0, sy, 0], [-sy * sz, 0, 0]);
           const geomParams = {
             slotDepthMm: D,
             wallThicknessMm: w,
             clipLengthMm: L,
-            tA: round2(zw.thicknessMm),
-            cA: round2(zw.clearanceMm),
-            tB: round2(h.thicknessMm),
-            cB: round2(h.clearanceMm)
+            tA: round2(slotA.thicknessMm),
+            cA: round2(slotA.clearanceMm),
+            tB: round2(slotB.thicknessMm),
+            cB: round2(slotB.clearanceMm)
           };
 
           // Open endpoints if uncovered
@@ -955,16 +1003,20 @@ export function solveAssembly(project) {
           const len = zMax - zMin;
           if (len < 20) continue;
 
-          // xAxis = (sx,0,0), yAxis = (0,sy,0), zAxis = (0,0,sx*sy)
-          const basis = basisFromAxes([sx, 0, 0], [0, sy, 0], [0, 0, sx * sy]);
+          const swap = xw.thicknessMm < h.thicknessMm || (xw.thicknessMm === h.thicknessMm && xw.clearanceMm < h.clearanceMm);
+          const slotA = swap ? h : xw;
+          const slotB = swap ? xw : h;
+          const basis = swap
+            ? basisFromAxes([0, sy, 0], [sx, 0, 0], [0, 0, -sx * sy])
+            : basisFromAxes([sx, 0, 0], [0, sy, 0], [0, 0, sx * sy]);
           const geomParams = {
             slotDepthMm: D,
             wallThicknessMm: w,
             clipLengthMm: L,
-            tA: round2(xw.thicknessMm),
-            cA: round2(xw.clearanceMm),
-            tB: round2(h.thicknessMm),
-            cB: round2(h.clearanceMm)
+            tA: round2(slotA.thicknessMm),
+            cA: round2(slotA.clearanceMm),
+            tB: round2(slotB.thicknessMm),
+            cB: round2(slotB.clearanceMm)
           };
 
           if (!isPairEndpointCovered(h.id, xw.id, xEdge, yRef, zMin)) {
@@ -1148,31 +1200,24 @@ export function makeSkuKey(family, p) {
   const f = (n) => addCrossAxisKey(n);
   switch (family) {
     case 'Corner3Way': {
-      const slotList = [`${f(p.tX)}+${f(p.cX)}`, `${f(p.tY)}+${f(p.cY)}`, `${f(p.tZ)}+${f(p.cZ)}`];
-      const roleTag = p.isBottomCorner ? 'BOT' : p.isTopCorner ? 'TOP' : 'MID';
-      // Stackable bottom/top have pin/recess aligned with Y, so keep Y separate and sort X/Z!
-      const xz = [slotList[0], slotList[2]].sort().join('_');
-      return `Corner3Way_${roleTag}_STK${p.stackableCorners ? 1 : 0}_D${f(p.slotDepthMm)}_W${f(p.wallThicknessMm)}_Y${slotList[1]}_XZ${xz}`;
+      const roleTag = p.stackRole || (p.stackableCorners ? (p.isBottomCorner ? 'bottom-recess' : p.isTopCorner ? 'top-pin' : 'none') : 'none');
+      return `Corner3Way_${roleTag}_D${f(p.slotDepthMm)}_W${f(p.wallThicknessMm)}_A${f(p.tA)}+${f(p.cA)}_Y${f(p.tY)}+${f(p.cY)}_B${f(p.tB)}+${f(p.cB)}`;
     }
     case 'EdgeT3Way':
       return `EdgeT3Way_D${f(p.slotDepthMm)}_W${f(p.wallThicknessMm)}_L${f(p.clipLengthMm)}_F${f(p.tF)}+${f(p.cF)}_PW${f(p.tW)}+${f(p.cW)}_DV${f(p.tD)}+${f(p.cD)}`;
-    case 'Corner2Way': {
-      const ab = [`${f(p.tA)}+${f(p.cA)}`, `${f(p.tB)}+${f(p.cB)}`].sort().join('_');
-      return `Corner2Way_D${f(p.slotDepthMm)}_W${f(p.wallThicknessMm)}_L${f(p.clipLengthMm)}_${ab}`;
-    }
+    case 'Corner2Way':
+      return `Corner2Way_D${f(p.slotDepthMm)}_W${f(p.wallThicknessMm)}_L${f(p.clipLengthMm)}_A${f(p.tA)}+${f(p.cA)}_B${f(p.tB)}+${f(p.cB)}`;
     case 'SeamT':
       return `SeamT_D${f(p.slotDepthMm)}_W${f(p.wallThicknessMm)}_L${f(p.clipLengthMm)}_P${f(p.tP)}+${f(p.cP)}_B${f(p.tB)}+${f(p.cB)}`;
     case 'SeamCross':
       return `SeamCross_D${f(p.slotDepthMm)}_W${f(p.wallThicknessMm)}_L${f(p.clipLengthMm)}_P${f(p.tP)}+${f(p.cP)}_S${f(p.tS)}+${f(p.cS)}`;
     case 'EdgeSaddle': {
       const tilt = round1(p.tiltDeg || 0);
-      const chiral = Math.abs(tilt) > 0.05 ? `_${p.side}_T${tilt.toFixed(1)}` : '_T0';
-      return `EdgeSaddle_${p.mode}${chiral}_D${f(p.slotDepthMm)}_W${f(p.wallThicknessMm)}_L${f(p.clipLengthMm)}_H${f(p.tH)}+${f(p.cH)}_S${f(p.tS)}+${f(p.cS)}`;
+      return `EdgeSaddle_${p.mode}_${p.side}_T${tilt.toFixed(1)}_D${f(p.slotDepthMm)}_W${f(p.wallThicknessMm)}_L${f(p.clipLengthMm)}_H${f(p.tH)}+${f(p.cH)}_S${f(p.tS)}+${f(p.cS)}`;
     }
     case 'CornerShelf': {
       const tilt = round1(p.tiltDeg || 0);
-      const chiral = Math.abs(tilt) > 0.05 ? `_${p.side}_T${tilt.toFixed(1)}` : '_T0';
-      return `CornerShelf${chiral}_D${f(p.slotDepthMm)}_W${f(p.wallThicknessMm)}_L${f(p.clipLengthMm)}_H${f(p.tH)}+${f(p.cH)}_B${f(p.tB)}+${f(p.cB)}_S${f(p.tS)}+${f(p.cS)}`;
+      return `CornerShelf_${p.side}_T${tilt.toFixed(1)}_D${f(p.slotDepthMm)}_W${f(p.wallThicknessMm)}_L${f(p.clipLengthMm)}_H${f(p.tH)}+${f(p.cH)}_B${f(p.tB)}+${f(p.cB)}_S${f(p.tS)}+${f(p.cS)}`;
     }
     default:
       return `${family}_${JSON.stringify(p)}`;

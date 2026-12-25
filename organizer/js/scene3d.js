@@ -408,12 +408,12 @@ export class StudioScene3D {
 
       const isSelected = uiState.selectedJointInstanceId === j.instanceId;
       const isBomHover = uiState.hoveredBomSku && uiState.hoveredBomSku === j.skuKey;
-      const familyColor = JOINT_FAMILY_COLORS[j.family] || this._filamentColor;
 
       const mat = new THREE.MeshStandardMaterial({
         color: new THREE.Color(isBomHover ? '#22d3ee' : isSelected ? '#fde047' : this._filamentColor),
         roughness: 0.48,
         metalness: 0.08,
+        flatShading: true,
         emissive: isBomHover ? new THREE.Color('#06b6d4') : isSelected ? new THREE.Color('#f59e0b') : new THREE.Color('#000000'),
         emissiveIntensity: isBomHover ? 0.55 : isSelected ? 0.35 : 0
       });
@@ -430,9 +430,9 @@ export class StudioScene3D {
       mesh.userData = { kind: 'joint', instanceId: j.instanceId, skuKey: j.skuKey, badge: j.badge };
 
       const edgeMat = new THREE.LineBasicMaterial({
-        color: isSelected ? '#ffffff' : isBomHover ? '#cffafe' : familyColor,
+        color: isSelected ? '#ffffff' : isBomHover ? '#cffafe' : '#111827',
         transparent: true,
-        opacity: isSelected || isBomHover ? 0.95 : 0.25
+        opacity: isSelected || isBomHover ? 0.95 : 0.42
       });
       const edgeLine = new THREE.LineSegments(cached.edgeGeo, edgeMat);
       mesh.add(edgeLine);
@@ -504,9 +504,8 @@ export class StudioScene3D {
       jm.mesh.material.opacity = dim ? 0.22 : 1.0;
       jm.mesh.material.emissive.set(isBomHover ? '#06b6d4' : isSelected ? '#f59e0b' : '#000000');
       jm.mesh.material.emissiveIntensity = isBomHover ? 0.65 : isSelected ? 0.4 : 0;
-      const familyColor = JOINT_FAMILY_COLORS[j.family] || this._filamentColor;
-      jm.edgeLine.material.color.set(isSelected ? '#ffffff' : isBomHover ? '#cffafe' : familyColor);
-      jm.edgeLine.material.opacity = isSelected || isBomHover ? 0.95 : (dim ? 0.08 : 0.25);
+      jm.edgeLine.material.color.set(isSelected ? '#ffffff' : isBomHover ? '#cffafe' : '#111827');
+      jm.edgeLine.material.opacity = isSelected || isBomHover ? 0.95 : (dim ? 0.08 : 0.42);
     }
   }
 
@@ -744,12 +743,13 @@ export class JointPreviewMini {
     const mat = new THREE.MeshStandardMaterial({
       color: new THREE.Color(filamentColor),
       roughness: 0.44,
-      metalness: 0.08
+      metalness: 0.08,
+      flatShading: true
     });
     const mesh = new THREE.Mesh(geo, mat);
     const edges = new THREE.LineSegments(
       new THREE.EdgesGeometry(geo, 28),
-      new THREE.LineBasicMaterial({ color: '#0f172a', transparent: true, opacity: 0.4 })
+      new THREE.LineBasicMaterial({ color: '#111827', transparent: true, opacity: 0.42 })
     );
     mesh.add(edges);
     this.pivot.add(mesh);

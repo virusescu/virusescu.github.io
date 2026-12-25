@@ -658,33 +658,16 @@ function makeShelfULugZY(zCenter, yCenter, shelfThick, clearance, wall, gripLen,
   const lipIn = Math.min(wall, 2.2); // crisp stop lip thickness on lower end
 
   // Build simple CCW U-channel in (u along t, v along n)
-  // For 'press': closed on lower (+u) end with small shelf retention stop; open on upper (-u) end so shelf slides in cleanly from back/top,
-  // or closed on both ends? A U-channel open along -u (rear) is actually impossible if it hits back wall, so:
-  // Wait: in EdgeSaddle, you slide the shelf IN from +X or from open mouth!
-  // Keeping the U-channel open on +n? No, shelf is flat sheet along X-Z, slot mouth faces +X (Wait: X is normal to cheek, so the pocket opens at x = xInner + lugDepth along BOTH +X into the interior, and wraps top face +n and bottom face -n!).
-  // The bottom stop lip at +u prevents a tilted shelf from sliding forward-down off the rack!
-  const ptsUV = [
-    [-halfLen, -halfSlot - wall],           // 0: back-bottom outer
-    [halfLen + lipIn, -halfSlot - wall],    // 1: front-bottom outer (includes stop lip)
-    [halfLen + lipIn, halfSlot + wall],     // 2: front-top outer
-    [halfLen, halfSlot + wall],             // 3: stop-top inner (if press: wraps up slightly as retainer; keep open top for easy drop-in!)
-    [halfLen, -halfSlot],                   // 4: front-bottom inner stop face
-    [-halfLen, -halfSlot],                  // 5: back-bottom inner
-    [-halfLen, halfSlot],                   // 6: wait -> for C-channel gripping both faces!
-  ];
-
-  // Better: clean symmetric C/U channel gripping BOTH bottom face (-n) and top face (+n) with a solid rear/lower stop bridge!
-  // Wait: on a sloped shelf (+tiltDeg > 0), gravity pulls shelf toward +u (front edge)!
-  // So put the bridge stop wall on the +u (lower front) edge, leaving the -u edge open (OR for tilt === 0 vertical divider, closed on lower end).
+  // Bridge sits at -u (terminating outer edge near z=0 / top rim / front lip); +u opens toward sheet interior!
   const pts = [
-    [-halfLen, -halfSlot - wall],
-    [halfLen + wall, -halfSlot - wall],
-    [halfLen + wall, halfSlot + wall],
-    [-halfLen, halfSlot + wall],
+    [-halfLen - wall, -halfSlot - wall],
+    [halfLen, -halfSlot - wall],
+    [halfLen, -halfSlot],
+    [-halfLen, -halfSlot],
     [-halfLen, halfSlot],
     [halfLen, halfSlot],
-    [halfLen, -halfSlot],
-    [-halfLen, -halfSlot]
+    [halfLen, halfSlot + wall],
+    [-halfLen - wall, halfSlot + wall]
   ];
 
   return pts.map(([u, v]) => [zCenter + u * tx + v * nx, yCenter + u * ty + v * ny]);
@@ -706,101 +689,75 @@ function zSpan(ptsZY) {
 // ---------------------------------------------------------------------------
 
 /**
- * 1. Corner3Way (symmetric O_corner invariant!)
- * Canonical frame: corner meeting +X, +Y, +Z panels.
- *   Panel X (YZ wall): x in [-w - tX, -w], y >= 0, z >= 0
- *   Panel Y (XZ floor): y in [-w - tY, -w], x >= 0, z >= 0
- *   Panel Z (XY wall): z in [-w - tZ, -w], x >= 0, y >= 0
+ * 1. Corner3Way (100% canonical +X, +Y, +Z frame! Solver supplies det=+1 rotation basis.)
+ *   Panel A (YZ wall): x in [-w - tA, -w], y >= 0, z >= 0
+ *   Panel Y (XZ floor/deck): y in [-w - tY, -w], x >= 0, z >= 0
+ *   Panel B (XY wall): z in [-w - tB, -w], x >= 0, y >= 0
  */
 export function buildCorner3WayMesh(params) {
   const {
     slotDepthMm: D = 12,
     wallThicknessMm: w = 2.4,
-    tX = 3, cX = 0.15,
+    tA = params.tX ?? 3, cA = params.cX ?? 0.15,
     tY = 3, cY = 0.15,
-    tZ = 3, cZ = 0.15,
-    sx = 1, sy = 1, sz = 1, // panel extension signs in world space
+    tB = params.tZ ?? 3, cB = params.cZ ?? 0.15,
     stackableCorners = false,
     isBottomCorner = false,
-    isTopCorner = false
+    isTopCorner = false,
+    stackRole = null
   } = params;
 
-  const halfCX = cX / 2, halfCY = cY / 2, halfCZ = cZ / 2;
-  const xOuter = -w - tX - halfCX - w;
-  const yOuter = -w - tY - halfCY - w;
-  const zOuter = -w - tZ - halfCZ - w;
+  const effRole = stackRole || (stackableCorners ? (isBottomCorner ? 'bottom-recess' : isTopCorner ? 'top-pin' : 'none') : 'none');
 
-  const footExtra = stackableCorners && isBottomCorner ? 2.0 : 0;
+  const halfCA = cA / 2, halfCY = cY / 2, halfCB = cB / 2;
+  const xOuter = -w - tA - halfCA - w;
+  const yOuter = -w - tY - halfCY - w;
+  const zOuter = -w - tB - halfCB - w;
+
+  const footExtra = effRole === 'bottom-recess' ? 2.0 : 0;
 
   const solids = [
     // Solid outer corner core separating all 3 panel webs
     normBox(xOuter, 0, yOuter - footExtra, 0, zOuter, 0),
-    // Sleeve for YZ Wall (x slot)
-    normBox(xOuter, halfCX, 0, D, 0, D),
-    // Sleeve for XZ Floor (y slot)
-    normBox(0, D, yOuter - footExtra, halfCY, 0, D),
-    // Sleeve for XY Wall (z slot)
-    normBox(0, D, 0, D, zOuter, halfCZ),
+    // Sleeves clamped flush at 0 on inner cheek planes
+    normBox(xOuter, 0, 0, D, 0, D),
+    normBox(0, D, yOuter - footExtra, 0, 0, D),
+    normBox(0, D, 0, D, zOuter, 0),
     // Corner buttress strips keeping sleeves joined cleanly along every axis
     normBox(xOuter, 0, yOuter - footExtra, D, zOuter, 0),
     normBox(xOuter, 0, yOuter - footExtra, 0, zOuter, D),
-    normBox(0, D, yOuter - footExtra, 0, zOuter, 0),
-    normBox(xOuter, 0, 0, D, 0, D),
-    normBox(0, D, 0, D, zOuter, 0),
-    normBox(0, D, yOuter - footExtra, 0, 0, D)
+    normBox(0, D, yOuter - footExtra, 0, zOuter, 0)
   ];
 
-  // Wait: avoid creating floating outer-air block at (x>0, y>0, z>0)! Our solids above stay strictly outside (x>0,y>0,z>0) ✓
-  // Cutouts for exact sheet pockets + 0.45mm lead-in flare at mouth
-  const lead = 1.0;
-  const flare = 0.4;
+  // Crisp flat-walled sheet pocket cutouts (no blocky flare steps)
   const cutouts = [
-    // YZ Wall slot (extends +Y, +Z from (y=0, z=0))
-    normBox(-w - tX - halfCX, -w + halfCX, 0, D + 1, 0, D + 1),
-    normBox(-w - tX - halfCX - flare, -w + halfCX + flare, D - lead, D + 1, 0, D + 1),
-    normBox(-w - tX - halfCX - flare, -w + halfCX + flare, 0, D + 1, D - lead, D + 1),
-    // XZ Floor slot (extends +X, +Z)
+    normBox(-w - tA - halfCA, -w + halfCA, 0, D + 1, 0, D + 1),
     normBox(0, D + 1, -w - tY - halfCY, -w + halfCY, 0, D + 1),
-    normBox(D - lead, D + 1, -w - tY - halfCY - flare, -w + halfCY + flare, 0, D + 1),
-    normBox(0, D + 1, -w - tY - halfCY - flare, -w + halfCY + flare, D - lead, D + 1),
-    // XY Wall slot (extends +X, +Y)
-    normBox(0, D + 1, 0, D + 1, -w - tZ - halfCZ, -w + halfCZ),
-    normBox(D - lead, D + 1, 0, D + 1, -w - tZ - halfCZ - flare, -w + halfCZ + flare),
-    normBox(0, D + 1, D - lead, D + 1, -w - tZ - halfCZ - flare, -w + halfCZ + flare)
+    normBox(0, D + 1, 0, D + 1, -w - tB - halfCB, -w + halfCB)
   ];
 
-  // Stackable pin/recess on the solid outer corner column (aligned with world Y!)
-  // Bottom corner (sy === +1): recess on bottom face (y = yOuter - footExtra)
-  // Top corner (sy === -1): pin protrudes upward (in canonical -Y direction, which flips to world +Y!)
+  // Stackable pin/recess centered on the solid outer corner column (canonical -Y is the outer flat face)
   const pinW = Math.min(4.8, Math.max(3.2, Math.abs(xOuter) * 0.55));
   const pinD = Math.min(4.8, Math.max(3.2, Math.abs(zOuter) * 0.55));
   const pinCx = xOuter * 0.5;
   const pinCz = zOuter * 0.5;
 
-  if (stackableCorners && isBottomCorner && sy > 0) {
+  if (effRole === 'bottom-recess') {
     const recH = 3.2;
     cutouts.push(normBox(pinCx - (pinW + 0.5) / 2, pinCx + (pinW + 0.5) / 2, yOuter - footExtra - 1, yOuter - footExtra + recH, pinCz - (pinD + 0.5) / 2, pinCz + (pinD + 0.5) / 2));
   }
-  if (stackableCorners && isTopCorner && sy < 0) {
+  if (effRole === 'top-pin') {
     const pinH = 2.8;
     solids.push(normBox(pinCx - pinW / 2, pinCx + pinW / 2, yOuter - pinH, yOuter, pinCz - pinD / 2, pinCz + pinD / 2));
   }
 
   const canonical = buildGridCSG(solids, cutouts);
-  const detSign = sx * sy * sz;
-  const worldMesh = transformMesh(canonical, (x, y, z) => [x * sx, y * sy, z * sz], detSign < 0);
-
-  // Print orientation: outer Y face rests on Z = 0!
-  // For bottom corner (sy > 0), canonical -Y faces print bed Z=0 (use ROT_Y_TO_Z on canonical!).
-  // For top corner (sy < 0), canonical -Y is the flat outer top with stacking pin (Wait: better rest flat outer X or Z face, OR keep base flat on Z=0 for zero supports!).
-  // Actually for isTopCorner with pin on -Y, flipping with ROT_NEGY_TO_Z puts the pin UP (+Z) pointing skyward — zero supports needed!
   const printMesh = orientMesh(canonical, ROT_Y_TO_Z);
-  return { worldMesh, printMesh };
+  return { worldMesh: canonical, printMesh };
 }
 
 /**
- * 2. EdgeT3Way (Floor continuous along X, Front/Back Wall continuous along X, Vertical Divider centered at X=0 entering +Z)
- * Canonical frame:
+ * 2. EdgeT3Way (100% canonical frame! Solver supplies det=+1 rotation basis.)
  *   Spine axis: X in [-L/2, +L/2]
  *   Floor (XZ): y in [-w - tF, -w], z in [0, D]
  *   Wall (XY): z in [-w - tW, -w], y in [0, D]
@@ -813,9 +770,7 @@ export function buildEdgeT3WayMesh(params) {
     clipLengthMm: Lraw = 22,
     tF = 3, cF = 0.15,
     tW = 3, cW = 0.15,
-    tD = 3, cD = 0.15,
-    sx = 1, sy = 1, sz = 1,
-    rotAroundY90 = false // if true, continuous perimeter edge runs along Z instead of X
+    tD = 3, cD = 0.15
   } = params;
 
   const L = Math.max(Lraw, tD + cD + w * 2 + 8);
@@ -827,36 +782,23 @@ export function buildEdgeT3WayMesh(params) {
   const divHalfOut = tD / 2 + hCD + w;
 
   const solids = [
-    // Continuous base spine + floor sleeve + wall sleeve
     normBox(-hL, hL, yOuter, 0, zOuter, D),
     normBox(-hL, hL, yOuter, D, zOuter, 0),
-    // Vertical divider T-rib sleeve
     normBox(-divHalfOut, divHalfOut, 0, D, 0, D)
   ];
 
-  const lead = 1.0, flare = 0.4;
   const cutouts = [
     // Floor slot (through X)
     normBox(-hL - 1, hL + 1, -w - tF - hCF, -w + hCF, 0, D + 1),
-    normBox(-hL - 1, hL + 1, -w - tF - hCF - flare, -w + hCF + flare, D - lead, D + 1),
     // Wall slot (through X)
     normBox(-hL - 1, hL + 1, 0, D + 1, -w - tW - hCW, -w + hCW),
-    normBox(-hL - 1, hL + 1, D - lead, D + 1, -w - tW - hCW - flare, -w + hCW + flare),
     // Divider slot (centered X=0, open +Y & +Z)
-    normBox(-tD / 2 - hCD, tD / 2 + hCD, 0, D + 1, 0, D + 1),
-    normBox(-tD / 2 - hCD - flare, tD / 2 + hCD + flare, D - lead, D + 1, 0, D + 1),
-    normBox(-tD / 2 - hCD - flare, tD / 2 + hCD + flare, 0, D + 1, D - lead, D + 1)
+    normBox(-tD / 2 - hCD, tD / 2 + hCD, 0, D + 1, 0, D + 1)
   ];
 
   const canonical = buildGridCSG(solids, cutouts);
-  const detSign = sx * sy * sz;
-  let worldMesh = transformMesh(canonical, (x, y, z) => [x * sx, y * sy, z * sz], detSign < 0);
-  if (rotAroundY90) {
-    // Rotate +90° around Y: (x, y, z) -> (z, y, -x), det +1
-    worldMesh = transformMesh(worldMesh, (x, y, z) => [z, y, -x], false);
-  }
   const printMesh = orientMesh(canonical, ROT_Y_TO_Z);
-  return { worldMesh, printMesh };
+  return { worldMesh: canonical, printMesh };
 }
 
 /**
@@ -885,12 +827,9 @@ export function buildCorner2WayMesh(params) {
     normBox(xOuter, D, yOuter, 0, -hL, hL)
   ];
 
-  const lead = 1.0, flare = 0.4;
   const cutouts = [
     normBox(-w - tA - hCA, -w + hCA, 0, D + 1, -hL - 1, hL + 1),
-    normBox(-w - tA - hCA - flare, -w + hCA + flare, D - lead, D + 1, -hL - 1, hL + 1),
-    normBox(0, D + 1, -w - tB - hCB, -w + hCB, -hL - 1, hL + 1),
-    normBox(D - lead, D + 1, -w - tB - hCB - flare, -w + hCB + flare, -hL - 1, hL + 1)
+    normBox(0, D + 1, -w - tB - hCB, -w + hCB, -hL - 1, hL + 1)
   ];
 
   const canonical = buildGridCSG(solids, cutouts);
@@ -925,11 +864,9 @@ export function buildSeamTMesh(params) {
     normBox(-bHalfOut, bHalfOut, -hL, hL, tP / 2 + hCP, tP / 2 + hCP + w + D)
   ];
 
-  const lead = 1.0, flare = 0.4;
   const cutouts = [
     normBox(-pReach - 1, pReach + 1, -hL - 1, hL + 1, -tP / 2 - hCP, tP / 2 + hCP),
-    normBox(-bHalfOut + w, bHalfOut - w, -hL - 1, hL + 1, tP / 2 + hCP + w, tP / 2 + hCP + w + D + 1),
-    normBox(-bHalfOut + w - flare, bHalfOut - w + flare, -hL - 1, hL + 1, tP / 2 + hCP + w + D - lead, tP / 2 + hCP + w + D + 1)
+    normBox(-bHalfOut + w, bHalfOut - w, -hL - 1, hL + 1, tP / 2 + hCP + w, tP / 2 + hCP + w + D + 1)
   ];
 
   const canonical = buildGridCSG(solids, cutouts);
@@ -962,16 +899,13 @@ export function buildSeamCrossMesh(params) {
     normBox(-sHalfOut, sHalfOut, -hL, hL, -sEnd, sEnd)
   ];
 
-  const lead = 1.0, flare = 0.4;
   const cutouts = [
     // Continuous primary through X
     normBox(-pReach - 1, pReach + 1, -hL - 1, hL + 1, -tP / 2 - hCP, tP / 2 + hCP),
     // +Z secondary split branch
     normBox(-tS / 2 - hCS, tS / 2 + hCS, -hL - 1, hL + 1, sStart, sEnd + 1),
-    normBox(-tS / 2 - hCS - flare, tS / 2 + hCS + flare, -hL - 1, hL + 1, sEnd - lead, sEnd + 1),
     // -Z secondary split branch
-    normBox(-tS / 2 - hCS, tS / 2 + hCS, -hL - 1, hL + 1, -sEnd - 1, -sStart),
-    normBox(-tS / 2 - hCS - flare, tS / 2 + hCS + flare, -hL - 1, hL + 1, -sEnd - 1, -sEnd + lead)
+    normBox(-tS / 2 - hCS, tS / 2 + hCS, -hL - 1, hL + 1, -sEnd - 1, -sStart)
   ];
 
   const canonical = buildGridCSG(solids, cutouts);
@@ -1009,7 +943,7 @@ export function buildEdgeSaddleMesh(params) {
   const margin = 2.0;
   const zFaceMin = 0;
   const zFaceMax = Math.max(D + 2, lugW + margin * 2);
-  const zCenter = zFaceMax * 0.5;
+  const zCenter = zFaceMin + margin - span0.minZ;
   const yHalf = Math.max(L * 0.5, lugH * 0.5 + margin);
   const yMin = -yHalf;
   const yMax = yHalf;
@@ -1090,7 +1024,7 @@ export function buildCornerShelfMesh(params) {
   const zBackOuter = zBackSlotOuter - w;
   const zFaceMin = 0; // cheek starts cleanly at z = 0 (inner face of Back Wall flange!)
   const zFaceMax = Math.max(D + 2, lugW + margin * 2);
-  const zCenter = zFaceMax * 0.5;
+  const zCenter = zFaceMin + margin - span0.minZ;
   const yHalf = Math.max(L * 0.5, lugH * 0.5 + margin);
   const yMin = -yHalf;
   const yMax = yHalf;

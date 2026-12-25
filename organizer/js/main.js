@@ -75,6 +75,9 @@ async function boot() {
       return;
     }
     if (reason === 'selection') {
+      if (window.innerWidth <= 900 && inspectorEl && (store.ui.selectedPanelId || store.ui.selectedJointInstanceId)) {
+        inspectorEl.classList.remove('collapsed');
+      }
       studio.updateHighlights(store.ui, store.project.defaults.filamentColor);
       dims.rebuild(store.solved, store.ui);
       ui.render(reason);
@@ -92,6 +95,11 @@ async function boot() {
     refreshSnapGhosts();
     ui.render(reason);
   });
+
+  const inspectorEl = document.getElementById('inspector');
+  if (window.innerWidth <= 900 && inspectorEl) {
+    inspectorEl.classList.add('collapsed');
+  }
 
   // Initial render & framing
   studio.rebuildAssembly(store.project, store.solved, store.ui);
